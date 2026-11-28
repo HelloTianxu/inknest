@@ -12,18 +12,22 @@
 | SSH配置 `com.slisea.sshconfig` | [SshConfigBooklet](../sdk/src/com/slisea/sshconfig/SshConfigBooklet.java) | `/opt/amazon/ebook/booklet/sshconfig.jar` | [04](04-SSH与远程访问.md) |
 | 锁屏配置 `com.slisea.lockscreen` | [源码目录](../sdk/src/com/slisea/lockscreen/) | `/opt/amazon/ebook/booklet/slisea-lockscreen.jar` | [19](19-锁屏配置与照片推送.md) |
 | 墨巢书架 `com.slisea.reader` | [源码目录](../sdk/src/com/slisea/reader/) | `/opt/amazon/ebook/booklet/slisea-reader.jar` | [20](20-小说书架与推送.md) |
+| 墨巢象棋 `com.slisea.chess` | [源码目录](../sdk/src/com/slisea/chess/) | `/opt/amazon/ebook/booklet/slisea-chess.jar` | [21](21-墨巢象棋.md) |
 
-设备应用入口为 [lockscreen/app.conf](../device/mnt/us/apps/lockscreen/app.conf) 与 [reader/app.conf](../device/mnt/us/apps/reader/app.conf)。DGX监控/系统信息/网络诊断占位入口和脚本已从当前源码移除；主页真实系统面板未删除。原生reader不是新的自制阅读排版器，格式关联仍属于 `com.lab126.booklet.reader`。
+设备应用入口为 [lockscreen/app.conf](../device/mnt/us/apps/lockscreen/app.conf) 与 [reader/app.conf](../device/mnt/us/apps/reader/app.conf)、[chess/app.conf](../device/mnt/us/apps/chess/app.conf)。DGX监控/系统信息/网络诊断占位入口和脚本已从当前源码移除；主页真实系统面板未删除。原生reader不是新的自制阅读排版器，格式关联仍属于 `com.lab126.booklet.reader`。
 
 ## 构建与测试入口
 
 | 入口 | 当前范围 |
 |---|---|
 | [deploy.sh](../sdk/deploy.sh) | home/apps/sshconfig，构建+推送+重载；不能传reader/lockscreen |
+| [build-home.sh](../sdk/build-home.sh)、[test_home.sh](../tests/test_home.sh) | 主页仅构建；内存统计与居中布局独立测试，临时目录清理 |
 | [build-lockscreen.sh](../sdk/build-lockscreen.sh) | 锁屏离线构建，保留build目录和jar |
 | [build-reader.sh](../sdk/build-reader.sh) | 小说离线构建，临时编译目录清理，保留reader.jar |
 | [test_lockscreen.sh](../tests/test_lockscreen.sh) | 独立照片/原生锁屏文件组件测试 |
 | [test_reader.sh](../tests/test_reader.sh) | 独立存储/HTTP与文件URI测试，不含原生返回动作自动测试 |
+| [build-chess.sh](../sdk/build-chess.sh) | 象棋离线构建，优先使用设备AGUI签名检查 |
+| [test_chess.sh](../tests/test_chess.sh)、[test_chess_ui.sh](../tests/test_chess_ui.sh) | 规则、AI、界面交互、存档；无需专有SDK |
 | [shot.sh](../sdk/shot.sh) | 设备framebuffer抓屏 |
 
 `sdk/lib/` 是本地自有设备框架依赖（当次约591 jar），数量不是兼容标准；公开仓库不再分发。历史settings补丁源码/产物不保证存在于公开导出，不应用死链接当安装输入。

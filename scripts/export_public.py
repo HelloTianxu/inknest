@@ -4,11 +4,12 @@ import argparse
 import pathlib
 import re
 import subprocess
+import shutil
 from PIL import Image, ImageDraw
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-PREFIXES = ('docs/', 'device/', 'scripts/', 'tests/', 'legacy/', 'sdk/src/com/slisea/', 'sdk/resources/')
-EXACT = {'README.md', 'LICENSE', 'PUBLICATION.md', 'sdk/deploy.sh', 'sdk/shot.sh', 'sdk/build-lockscreen.sh', 'sdk/build-reader.sh'}
+PREFIXES = ('docs/', 'device/', 'scripts/', 'tests/', 'legacy/', 'sdk/src/com/slisea/', 'sdk/resources/', 'third_party/DictionaryByGPT4/', 'third_party/ljg-skill-explain-words/')
+EXACT = {'README.md', 'LICENSE', 'PUBLICATION.md', 'sdk/deploy.sh', 'sdk/shot.sh', 'sdk/build-lockscreen.sh', 'sdk/build-reader.sh', 'sdk/build-chess.sh', 'sdk/build-home.sh', 'sdk/build-words.sh'}
 EXCLUDE = {
  'device/var/local/kindle-diy/dropbear', 'device/var/local/kindle-diy/hostkey',
  'device/var/local/kindle-diy/webui/page.html', 'device/etc/init/appmgrd.conf',
@@ -40,7 +41,10 @@ def export(out):
         source = ROOT / rel
         target = out / rel
         target.parent.mkdir(parents=True, exist_ok=True)
-        if source.suffix.lower() in ('.png', '.jpg', '.svg'):
+        if rel.startswith('docs/assets/showcase/') and source.suffix.lower() == '.png':
+            # User-approved original screenshots: preserve bytes, including LAN IP.
+            shutil.copy2(source, target)
+        elif source.suffix.lower() in ('.png', '.jpg', '.svg'):
             if source.suffix == '.svg':
                 target.write_text(sanitize(source.read_text()), encoding='utf-8')
                 continue
@@ -73,6 +77,11 @@ def export(out):
     (out / '.gitignore').write_text('''# Never commit device credentials, firmware, private photos or proprietary SDKs
 keys/
 backup/
+.cache/
+sdk/word-data/
+**/ai.properties
+**/progress.properties
+**/enhancements/
 sdk/lib/
 sdk/booklet/
 sdk/build*/

@@ -43,6 +43,9 @@ public class HomeBooklet extends AbstractBooklet {
     private JLabel uptimeValue;
     private JLabel storageValue;
     private JLabel netValue;
+    private JLabel monitorUpdated;
+    private Timer monitorTimer;
+    private final java.util.List<Timer> chromeTimers = new java.util.ArrayList<Timer>();
 
     private long[] prevCpu;
     private JPanel rootPanel;
@@ -98,17 +101,19 @@ public class HomeBooklet extends AbstractBooklet {
         refreshCalendar();
         refreshMonitor();
 
-        Timer timer = new Timer(60000, e -> {
+        monitorTimer = new Timer(60000, e -> {
             refreshCalendar();
             refreshMonitor();
         });
-        timer.setInitialDelay(60000);
-        timer.start();
+        monitorTimer.setInitialDelay(60000);
     }
 
     @Override
     public void start(URI uri) {
         super.start(uri);
+        stopTimers();
+        prevCpu = null;
+        if (monitorTimer != null) monitorTimer.start();
         refreshCalendar();
         refreshMonitor();
         // chrome 在 booklet 激活后才生效，延后一帧再配置
@@ -118,9 +123,18 @@ public class HomeBooklet extends AbstractBooklet {
         for (int delay : new int[]{1500, 4000, 8000}) {
             Timer t = new Timer(delay, e -> hideChrome(ctx));
             t.setRepeats(false);
+            chromeTimers.add(t);
             t.start();
         }
     }
+
+    private void stopTimers() {
+        if (monitorTimer != null) monitorTimer.stop();
+        for (Timer t : chromeTimers) t.stop();
+        chromeTimers.clear();
+    }
+    @Override public void stop() { stopTimers(); super.stop(); }
+    @Override public void destroy() { stopTimers(); super.destroy(); }
 
     @Override
     public String getName() {
@@ -339,7 +353,7 @@ public class HomeBooklet extends AbstractBooklet {
 
         JPanel rows = new JPanel();
         rows.setOpaque(false);
-        rows.setLayout(new BoxLayout(rows, BoxLayout.Y_AXIS));
+        rows.setLayout(new GridLayout(7, 1, 0, 0));
 
         loadValue = mkValue();
         cpuValue = mkValue();
@@ -357,7 +371,15 @@ public class HomeBooklet extends AbstractBooklet {
         rows.add(mkRow("存储空间", storageValue));
         rows.add(mkRow("网络状态", netValue));
 
-        panel.add(title, BorderLayout.NORTH);
+        JPanel heading = new JPanel(new BorderLayout(12, 0));
+        heading.setOpaque(false);
+        heading.add(title, BorderLayout.WEST);
+        monitorUpdated = new JLabel("", SwingConstants.RIGHT);
+        monitorUpdated.setFont(new Font("SansSerif", Font.PLAIN, 8));
+        monitorUpdated.setForeground(Color.BLACK);
+        monitorUpdated.setVerticalAlignment(SwingConstants.CENTER);
+        heading.add(monitorUpdated, BorderLayout.CENTER);
+        panel.add(heading, BorderLayout.NORTH);
         panel.add(rows, BorderLayout.CENTER);
         return panel;
     }
@@ -370,24 +392,7 @@ public class HomeBooklet extends AbstractBooklet {
     }
 
     private JPanel mkRow(String name, JLabel value) {
-        JPanel row = new JPanel(new BorderLayout());
-        row.setOpaque(false);
-        row.setBorder(new MatteBorder(1, 0, 0, 0, Color.BLACK));
-
-        JLabel n = new JLabel(name);
-        n.setFont(new Font("SansSerif", Font.PLAIN, 10));
-        n.setForeground(Color.BLACK);
-        n.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
-        n.setPreferredSize(new Dimension(210, 26));
-
-        JPanel vp = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        vp.setOpaque(false);
-        vp.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
-        vp.add(value);
-
-        row.add(n, BorderLayout.WEST);
-        row.add(vp, BorderLayout.CENTER);
-        return row;
+        return new MonitorRow(name, value);
     }
 
     private void refreshMonitor() {
@@ -413,14 +418,8 @@ public class HomeBooklet extends AbstractBooklet {
             cpuValue.setText("-");
         }
 
-        long[] mem = readMem();
-        if (mem != null && mem[0] > 0) {
-            long usedKb = mem[0] - mem[1];
-            int pct = (int) Math.round(usedKb * 100.0 / mem[0]);
-            memValue.setText(usedKb / 1024 + " MB / " + mem[0] / 1024 + " MB  (" + pct + "%)");
-        } else {
-            memValue.setText("-");
-        }
+        MemoryStats mem = MemoryStats.parse(readLines(MEMINFO));
+        memValue.setText(mem == null ? "-" : mem.display());
 
         String cap = firstField(BATTERY);
         batteryValue.setText(cap == null ? "-" : cap + " %");
@@ -452,6 +451,7 @@ public class HomeBooklet extends AbstractBooklet {
         } else {
             netValue.setText("未连接");
         }
+        monitorUpdated.setText("更新 " + new SimpleDateFormat("HH:mm:ss").format(new Date()));
     }
 
     // ------------------------------------------------------------ 底部导航
@@ -548,36 +548,6 @@ public class HomeBooklet extends AbstractBooklet {
             }
         }
         return null;
-    }
-
-    private long[] readMem() {
-        long total = 0;
-        long avail = 0;
-        for (String line : readLines(MEMINFO)) {
-            if (line.startsWith("MemTotal:")) {
-                total = parseKb(line);
-            } else if (line.startsWith("MemAvailable:")) {
-                avail = parseKb(line);
-            } else if (line.startsWith("MemFree:") && avail == 0) {
-                avail = parseKb(line);
-            }
-        }
-        if (total == 0) {
-            return null;
-        }
-        return new long[]{total, avail};
-    }
-
-    private long parseKb(String line) {
-        String[] f = line.trim().split("\\s+");
-        if (f.length < 2) {
-            return 0;
-        }
-        try {
-            return Long.parseLong(f[1]);
-        } catch (NumberFormatException e) {
-            return 0;
-        }
     }
 
     private String firstField(String path) {

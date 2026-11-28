@@ -30,7 +30,7 @@ MODULES="$*"
 for MODULE in $MODULES; do
   case "$MODULE" in
     home)
-      SRC="src/com/slisea/home/LunarCalendar.java src/com/slisea/home/HomeBooklet.java"
+      SRC="$SDK/src/com/slisea/home/LunarCalendar.java $SDK/src/com/slisea/home/MemoryStats.java $SDK/src/com/slisea/home/MonitorRow.java $SDK/src/com/slisea/home/HomeBooklet.java"
       MAIN="com.slisea.home.HomeBooklet"
       JARFILE="home.jar"
       DEST="/opt/amazon/ebook/booklet/slisea-home.jar"

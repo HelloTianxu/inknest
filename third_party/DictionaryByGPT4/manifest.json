@@ -1,0 +1,51 @@
+{
+  "name": "DictionaryByGPT4 / 威威的GPT单词本",
+  "author_attribution": "Ceelog / 威威",
+  "source_url": "https://github.com/Ceelog/DictionaryByGPT4",
+  "data_url": "https://github.com/Ceelog/DictionaryByGPT4/blob/main/gptwords.json",
+  "license": "CC-BY-SA-4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "license_file": "LICENSE",
+  "notice_file": "NOTICE.md",
+  "license_scope": "Upstream and converted dictionary data; independent Java reader, Python converter, and synthetic tests remain MIT project code.",
+  "source": {
+    "file": "gptwords.json",
+    "format": "UTF-8 JSONL; records separated by ASCII LF only",
+    "bytes": 17077970,
+    "git_blob_sha1": "3050f99955f02384c40108b08f563728205db498",
+    "sha256": "51bc73affec742690d9683f282f8944e7a191e94592ca9c7c2a317e5f92fb5d0",
+    "record_count": 8714
+  },
+  "upstream_license": {
+    "bytes": 20139,
+    "git_blob_sha1": "795087c264ddd3059b2ab3945a74d11930e7c10e",
+    "sha256": "2003829cf643d61b00a76088dd31bb11b8029546f24c56b39fd492adb9281483",
+    "copied_verbatim_from_local_cache": true
+  },
+  "cached_readme": {
+    "bytes": 6385,
+    "git_blob_sha1": "e13802f4aab173a92e785bde330fdc0ec8ed3681",
+    "sha256": "d3463d22bf1621d510e7d835124069a4f3f3e85488fc6be3d446d0ed3e465d37"
+  },
+  "conversion": {
+    "command": "python scripts/build_word_dictionary.py --source .cache/word-source/gptwords.json --out sdk/word-data",
+    "offline": true,
+    "format": "word-dictionary-v1",
+    "changes": [
+      "Decode each JSON record using split('\\n'), retaining U+2028/U+2029 inside content.",
+      "Casefold lookup keys; sort by UTF-16 code units for Java ordering; first spelling becomes display.",
+      "Retain every original Markdown content string verbatim, including empty and identical content; merge repeated casefold keys in source order with LF LF --- LF LF.",
+      "Write UTF-8 index.tsv (key, display, byte offset, byte length; no header) and content.dat; reject merged entries over 65536 bytes.",
+      "Do not evaluate source markup, scripts, URLs, or HTML. Preserve all explanation/story sections as text.",
+      "Retain CC-BY-SA-4.0 data license, full license and attribution/change notice in generated output."
+    ],
+    "entry_count": 7954,
+    "merged_duplicate_rows": 760,
+    "max_entry_bytes": 7125,
+    "index_bytes": 232687,
+    "index_sha256": "7964ff1ebfd2e39d382969e7e5e857fcdd38f23b6d31bd0ee94d6fdbc08cdb45",
+    "content_bytes": 16031601,
+    "content_sha256": "c81b1d0f1f419921b3c1f7dca51ba72b6cc8361c4b2cfe67e9b5a2e502407af2",
+    "generated_manifest": "sdk/word-data/manifest.json contains full duplicate line/spelling provenance"
+  }
+}

@@ -259,6 +259,18 @@ KPP保留和容器/chrome机制仅以 [08](08-chrome与导航控制.md#1-先区�
 
 ![主页 booklet](home.png)
 
+#### 6.2.10 主页监控：内存口径与行居中
+
+权威实现：[MemoryStats](../sdk/src/com/slisea/home/MemoryStats.java)、[MonitorRow](../sdk/src/com/slisea/home/MonitorRow.java)；集成在 [HomeBooklet](../sdk/src/com/slisea/home/HomeBooklet.java)。
+
+- 内核提供 `MemAvailable` 时，使用 `MemTotal - MemAvailable`；真实的0也是有效值，不回退成MemFree。
+- 本机旧内核没有MemAvailable。估算可用量为 `MemFree + Buffers + max(0, Cached + SReclaimable - Shmem)`，限制到0..MemTotal；显示 `已用 / 总量 MiB (约xx%)`。这是缓存扣除估算，没有内核水位等信息，不等于精确的内存压力或进程RSS总和。
+- 2026-11-28修复前快照：MemTotal=514724、MemFree=14636、Buffers=123292、Cached=145820、SReclaimable=11396、Shmem=13288，单位kB。旧口径显示488MB/97%；新口径估算227/502MiB、约45%。降低的是统计口径，不是本次操作释放了内存；不需要执行drop_caches。
+- 创建、进入主页、点击“主页”和主页活动期间每60秒重新读取。状态区显示“更新 HH:mm:ss”，与底栏“启动时间”不同。stop/destroy停止刷新及延迟chrome定时器，重新进入重置CPU差分采样。
+- 七行用GridLayout等分；左右JLabel均占满同一行内容区、垂直居中，上下各8px。删除顶部FlowLayout数值容器，避免数值贴在分割线下沿。
+- 测试：`sh tests/test_home.sh`，29项内存解析/异常/变化样本/布局断言；构建：`sh sdk/build-home.sh`，复用本地AGUI、临时编译目录自动清理，仅构建不部署。通用deploy的home源码列表同步包含新组件。
+- 已获授权部署，jar MD5 `daeeb7700b5405e195336fbdafff20f3` 本地设备一致，旧jar保留设备备份。实机截图显示217/502MiB（约43%），左右文字上下居中；用户点击主页后确认“时间变化，居中正常”。[修复前](assets/home-monitor-before.png) / [修复后](assets/home-monitor-after.png)（局域网IP已遮盖）。样本数值随设备活动改变，不宣称与修复前时刻内存完全相同。
+
 **首屏接管**的默认关联、历史清理和KPP保留规则统一见 [08](08-chrome与导航控制.md#默认主页与启动历史)，不要在多个教程中维护第二套SQL/启动操作。
 
 新booklet开发还必须实现正确生命周期：`start(URI)`不是无参start；网络socket、LIPC source/订阅、定时器须分别确定在哪个stop/destroy阶段关闭。阅读返程订阅需要在切到原生reader时保留，而HTTP接收必须停止，不能统一一刀切。

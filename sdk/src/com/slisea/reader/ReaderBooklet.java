@@ -24,14 +24,14 @@ public final class ReaderBooklet extends AbstractBooklet {
     private JPanel root, center, managementControls;
     private Component currentContent;
     private static final int PAGE_SIZE = 4;
-    @Override public String getName() { return "墨巢书架"; }
+    @Override public String getName() { return "我的书架"; }
     @Override public void create(BookletContext ctx) {
         super.create(ctx); context = ctx;
         root = panel(new BorderLayout(0, 8));
         root.setBorder(BorderFactory.createEmptyBorder(8, 20, 8, 20));
         JPanel header = panel(new BorderLayout());
         JPanel heading = panel(new GridLayout(2, 1));
-        heading.add(label("墨巢书架", 18)); heading.add(label("浏览器推送 · Kindle 原生阅读", 10));
+        heading.add(label("我的书架", 18)); heading.add(label("浏览器推送 · Kindle 原生阅读", 10));
         header.add(heading, BorderLayout.NORTH);
         JPanel controls = panel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         receive = button("开启小说接收"); receive.addActionListener(e -> toggle()); controls.add(receive);

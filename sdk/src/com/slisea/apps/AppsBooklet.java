@@ -38,7 +38,7 @@ public class AppsBooklet extends AbstractBooklet {
     private static final String LOG = "/mnt/us/diag/apps.log";
 
     /** 每页显示的应用数量 */
-    private static final int PAGE_SIZE = 6;
+    private static final int PAGE_SIZE = 9;
 
     private JPanel rowsPanel;
     private JLabel statusLabel;
@@ -88,7 +88,7 @@ public class AppsBooklet extends AbstractBooklet {
 
     @Override
     public String getName() {
-        return "应用";
+        return "墨巢应用";
     }
 
     // ------------------------------------------------------------ 顶部
@@ -98,8 +98,8 @@ public class AppsBooklet extends AbstractBooklet {
         bar.setBackground(Color.WHITE);
         bar.setBorder(new MatteBorder(0, 0, 2, 0, Color.BLACK));
 
-        JLabel title = new JLabel("应用");
-        title.setFont(new Font("SansSerif", Font.BOLD, 18));
+        JLabel title = new JLabel("墨巢应用");
+        title.setFont(new Font("SansSerif", Font.BOLD, 14));
         title.setForeground(Color.BLACK);
         title.setBorder(BorderFactory.createEmptyBorder(12, 24, 8, 0));
         bar.add(title, BorderLayout.WEST);
@@ -205,28 +205,32 @@ public class AppsBooklet extends AbstractBooklet {
     private JComponent buildRow(final AppEntry app) {
         JPanel row = new JPanel(new BorderLayout());
         row.setBackground(Color.WHITE);
-        // Kindle 的逻辑字体会按屏幕 DPI 放大：16pt 中文字形约 64px。
-        // 原来的两行平分 118px，高度不足，JLabel 的裁切区切掉了汉字上沿。
-        row.setPreferredSize(new Dimension(1072, 184));
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 184));
-        row.setBorder(BorderFactory.createEmptyBorder(8, 24, 8, 24));
+        // Compact two-line rows: retain enough height for Kindle's 300-DPI glyphs.
+        row.setPreferredSize(new Dimension(1072, 116));
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 116));
+        row.setMinimumSize(new Dimension(0, 116));
+        row.setBorder(BorderFactory.createEmptyBorder(6, 22, 6, 22));
 
         JLabel name = new JLabel(app.name);
-        name.setFont(new Font("SansSerif", Font.BOLD, 16));
+        name.setFont(new Font("SansSerif", Font.BOLD, 11));
         name.setForeground(Color.BLACK);
 
         JLabel desc = new JLabel(app.desc);
-        desc.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        desc.setFont(new Font("SansSerif", Font.PLAIN, 8));
         desc.setForeground(Color.DARK_GRAY);
 
-        name.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
-        JPanel text = new JPanel(new GridLayout(2, 1, 0, 4));
+        name.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
+        name.setVerticalAlignment(SwingConstants.CENTER);
+        desc.setVerticalAlignment(SwingConstants.CENTER);
+        JPanel text = new JPanel(new GridLayout(2, 1, 0, 0));
         text.setOpaque(false);
         text.add(name);
         text.add(desc);
 
         JLabel arrow = new JLabel("›");
-        arrow.setFont(new Font("SansSerif", Font.BOLD, 22));
+        arrow.setFont(new Font("SansSerif", Font.BOLD, 13));
+        arrow.setPreferredSize(new Dimension(32, 50));
+        arrow.setHorizontalAlignment(SwingConstants.RIGHT);
         arrow.setForeground(Color.BLACK);
 
         row.add(text, BorderLayout.CENTER);

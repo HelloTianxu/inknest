@@ -1,6 +1,11 @@
 # Never commit device credentials, firmware, private photos or proprietary SDKs
 keys/
 backup/
+.cache/
+sdk/word-data/
+**/ai.properties
+**/progress.properties
+**/enhancements/
 sdk/lib/
 sdk/booklet/
 sdk/build*/
