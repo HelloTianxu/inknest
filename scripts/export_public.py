@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PREFIXES = ('docs/', 'device/', 'scripts/', 'tests/', 'legacy/', 'sdk/src/com/slisea/', 'sdk/resources/')
-EXACT = {'README.md', 'LICENSE', 'PUBLICATION.md', 'sdk/deploy.sh', 'sdk/shot.sh', 'sdk/build-lockscreen.sh'}
+EXACT = {'README.md', 'LICENSE', 'PUBLICATION.md', 'sdk/deploy.sh', 'sdk/shot.sh', 'sdk/build-lockscreen.sh', 'sdk/build-reader.sh'}
 EXCLUDE = {
  'device/var/local/kindle-diy/dropbear', 'device/var/local/kindle-diy/hostkey',
  'device/var/local/kindle-diy/webui/page.html', 'device/etc/init/appmgrd.conf',

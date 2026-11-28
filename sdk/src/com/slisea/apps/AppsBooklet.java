@@ -29,7 +29,7 @@ import java.util.List;
  *     EXEC=sh /mnt/us/apps/<id>/run.sh
  *
  * 装一个应用 = 往 /mnt/us/apps/ 放一个目录，页面下次进入即列出。
- * 同时兼容旧的 /mnt/us/launcher/apps.conf（Name|Desc|command 格式）。
+ * 不读取旧的 launcher/apps.conf，占位程序不属于已安装应用。
  */
 public class AppsBooklet extends AbstractBooklet {
 
@@ -205,9 +205,11 @@ public class AppsBooklet extends AbstractBooklet {
     private JComponent buildRow(final AppEntry app) {
         JPanel row = new JPanel(new BorderLayout());
         row.setBackground(Color.WHITE);
-        row.setPreferredSize(new Dimension(1072, 150));
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 150));
-        row.setBorder(BorderFactory.createEmptyBorder(16, 24, 16, 24));
+        // Kindle 的逻辑字体会按屏幕 DPI 放大：16pt 中文字形约 64px。
+        // 原来的两行平分 118px，高度不足，JLabel 的裁切区切掉了汉字上沿。
+        row.setPreferredSize(new Dimension(1072, 184));
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 184));
+        row.setBorder(BorderFactory.createEmptyBorder(8, 24, 8, 24));
 
         JLabel name = new JLabel(app.name);
         name.setFont(new Font("SansSerif", Font.BOLD, 16));
@@ -217,7 +219,8 @@ public class AppsBooklet extends AbstractBooklet {
         desc.setFont(new Font("SansSerif", Font.PLAIN, 11));
         desc.setForeground(Color.DARK_GRAY);
 
-        JPanel text = new JPanel(new GridLayout(2, 1, 0, 6));
+        name.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
+        JPanel text = new JPanel(new GridLayout(2, 1, 0, 4));
         text.setOpaque(false);
         text.add(name);
         text.add(desc);

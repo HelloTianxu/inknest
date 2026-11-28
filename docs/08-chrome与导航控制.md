@@ -1,228 +1,102 @@
 # chrome 与导航控制
 
-> 属于《Kindle 开发文档》系列。索引见 [README](README.md)。
+> 本主题的权威说明。适用范围：Paperwhite 3 / 5.16.2.1.1；其他固件不能照推。
+> 应用安装见 [18](18-应用页与程序安装.md)，小说协议和验收见 [20](20-小说书架与推送.md)，重载流程见 [06](06-UI框架与booklet开发.md)。
 
-本篇记录顶部 chrome（状态栏 / 标题栏 / 按钮）的控制方式，以及应用间导航和历史栈的正确用法。
-这些结论都在 Paperwhite 3 / 5.16.2.1.1 上实测过。
+## 1. 先区分状态栏、原生 chrome 和自制标题
 
-## 1. chrome 由谁绘制
+- 自制 booklet 只布局 `BookletContext.bAq()` 返回的内容容器。页面中的“应用”“墨巢书架”是自制 Swing 标签，不是原生标题栏。
+- 状态栏与内容容器由系统框架协调；原生设置页的标题、⋮、✕ 等由 KPP chrome 链参与提供。不能把全部顶部区域都归到一个进程。
+- **保留原生 KPPMainApp 基础进程**。曾实测停止它后，状态栏仍在，但原生设置页标题/菜单/✕ 消失，容器上移到 y=0，首行被状态栏覆盖，下拉交互异常。
+- 不进入原生书库页面，不等于 KPPMainApp 已停用或零计算开销。当前没有停用基础进程的兼容方案，也没有量化此次导航修复的功耗收益。
 
-顶部区域不是 booklet 画出来的，而是框架进程（`cvm` 内的 chrome 子系统）单独渲染的窗口。
-booklet 的内容容器从 chrome 下方开始（实测 `screenY=216`），所以：
+### `default-chrome-style` 的实测口径
 
-- booklet 无法覆盖或移除 chrome；
-- 想改变 chrome 外观，只能通过框架提供的配置接口；
-- 把 `KPPMainApp` 停掉会导致整个 chrome 子系统不可用（状态栏、标题栏一起消失）。
+`appreg.db` 的 `properties` 中为自制应用显式设 `T`：保留状态栏，不提供原生标题栏或✕；自制页面必须自己提供标题和返回按钮。
 
-## 2. 用 appreg 控制 chrome 样式（推荐）
+| 值 | 在本设备自制页面上的证据 |
+|---|---|
+| `T` | 状态栏保留，测得容器 y=101；无原生标题栏/✕ |
+| `nh` | 状态栏消失，容器从 y=0 开始 |
+| `ts` / `t` | 既有对照未见明确可见变化，不作为推荐值 |
+| `TSB` | 既有对照为无效/等同未设置，不是已验证的组合语法 |
 
-`appreg.db` 的 `properties` 表支持 `default-chrome-style` 属性，框架在应用启动时读取它。
-亚马逊自己的应用就是这么配的：
+原生阅读器会动态发布 `inBook` chrome；不能从登记时的 `NH` 推断阅读工具栏永远不存在。原生设置页的完整标题/菜单不能靠改这一属性恢复。
 
-| handlerId | 值 | 效果 |
+## 2. 三类动作不是一回事
+
+| 动作 | 含义 | 不能据此推断 |
 |---|---|---|
-| `com.lab126.booklet.reader` | `NH` | 无 chrome（阅读器全屏） |
-| `com.lab126.booklet.home` | `TSB` | 状态栏 + 标题 + 搜索框 + 按钮（带 ✕） |
-| `com.slisea.home` | `T` | 状态栏 + 标题，无任何按钮 |
+| `appmgrd close` / 普通历史返回 | 回退当前历史条目 | 不保证回自制主页，目标取决于历史栈 |
+| `appmgrd startdefault` | 激活默认应用 | 不会覆盖某按钮显式指定的目标 |
+| `KPP_EXIT_BOOK` | 阅读工具栏的系统专用退出动作 | 不等同于普通返回或Java Home action |
 
-枚举实现里只有三个取值（`nh` / `ts` / `t`），`TSB` 是这三者的组合写法。
+`kppBackButtonPress` 也是专用属性，原生普通返回链可调用它；**不能仅因为属性名字含 Back，就证明 `KPP_EXIT_BOOK` 走这条链**。退出按钮的处理权需看实际 chrome 配置。
 
-设置方式：
+### 默认主页与启动历史
 
-```sh
-sqlite3 /var/local/appreg.db \
-  "insert or replace into properties(handlerId,name,value) \
-   values ('com.slisea.home','default-chrome-style','T');"
-```
+默认应用由 `associations(interface='application', contentId='none', defaultAssoc='true')` 决定；当前是 `com.slisea.home`。自制补丁只设定自己的默认关联，不改原生reader的格式关联。
 
-改完必须重启框架（`killall cvm`）才生效。这是**正规配置项**，不需要改字节码、不需要监听事件。
+启动配置 [kindle-home.conf](../device/etc/init/kindle-home.conf) 在 `framework_ready` 后等待管理器，清理启动阶段历史，再发送 `startdefault`。这是一次性启动行为，**不是运行期间不断清空历史**。
 
-实测对照：
+appmgrd 会缓存默认关联；只重载 `cvm` 不刷新该原生管理器缓存。修改默认关联后的刷新与备份需按 [06](06-UI框架与booklet开发.md) 处理，不使用整机重启作为默认手段。
 
-- `TSB`：出现空白标题条 + 右上角 ✕，状态栏正常；
-- `NH`：✕ 和空白条都没了，但状态栏也一起消失；
-- `T`：状态栏保留、标题位可用、没有 ✕ —— 适合做自建主页。
+## 3. 自制页面的常规导航
 
-## 3. ✕ 按钮的真实机制
-
-### 3.1 它不是"关闭应用"那么简单
-
-chrome 的 ✕ 最终让 appmgrd 执行 **历史回退**（lipc 属性 `close`）。
-appmgrd 会关闭当前 booklet，然后回退到历史栈里的上一个应用。
-
-这解释了一个典型现象：从自建主页进入设置后点 ✕，会落到原生 `KPPMainApp`（书库），
-而不是回到自建主页——因为自建主页是通过 `lipc-set-prop ... start` 直接拉起的，
-**没有写入历史栈**。
-
-### 3.2 另一个入口：`startdefault`
-
-`com.amazon.kindle.restricted.booklet.impl.BookletManager.bAw()` 会向 appmgrd 发送
-lipc 属性 `startdefault`，语义是"回到默认应用"。`Framework` 类会调用它。
-
-默认应用由 `appreg.db` 的 `associations` 表决定：
-
-```sh
-sqlite3 /var/local/appreg.db \
-  "select handlerId from associations \
-   where interface='application' and contentId='none' and defaultAssoc='true';"
-```
-
-开机时 `/usr/bin/register` 会根据 `/app/registry/decanter_home_default_app.install`
-重新写入这条记录。
-
-**关键坑**：appmgrd 是常驻原生进程，它在启动时缓存默认应用。
-只改数据库不会立即生效，必须重启 appmgrd：
-
-```sh
-initctl restart appmgrd
-```
-
-`killall cvm` 只重启 Java 框架，不会重启 appmgrd，所以缓存依旧。
-
-### 3.3 正确做法：用框架 API 导航
-
-要让 ✕ 回到自己的主页，正确方式不是监听事件或轮询，而是**用框架的切换接口**，
-让当前 booklet 进入历史栈：
+页面间优先用 `BookletServices`：
 
 ```java
 BookletServices svc = (BookletServices) ctx.getService(BookletServices.class);
-svc.a(this, "com.lab126.booklet.settings",
-      new BookletServices.SwitchStatus() {
-          public void mv(int status) { }
-      });
+svc.a(this, "com.lab126.booklet.settings", new BookletServices.SwitchStatus() {
+    public void mv(int status) { /* 如需错误状态，先核对该固件状态码 */ }
+});
 ```
 
-接口签名（`com.amazon.kindle.booklet.BookletServices`）：
+接口：`a(Booklet,String,SwitchStatus)` 按应用id；`a(Booklet,URI,SwitchStatus)` 按URI；`bAw()` 回默认应用。
 
-- `void a(Booklet, String appId, SwitchStatus)` —— 按应用 id 切换；
-- `void a(Booklet, URI, SwitchStatus)` —— 按 URI 切换；
-- `void bAw()` —— 回到默认应用。
+该接口让框架处理切换与调用者上下文，但**不保证外部应用自己的退出按钮尊重调用者历史**。过去“所有 `lipc start` 都不写历史”的表述过度：启动方式和原有历史都会影响结果，必须读取 `activeApp`、`activeContext`、`peekAppHistoryURI` 后判断，不能只从界面长相猜来源身份。
 
-用这个接口切换后，历史栈变成 `[主页, 设置]`，✕ 的 `close` 回退自然落回主页。
-实测日志：
+自制页面用 `T` 时没有✕，必须保留明确返回入口。已知 `ChromeHeaderBar.a(BookletContext,ActionListener)` 实现只发deprecated警告，不能靠它接管✕。
 
-```
-switch: com.lab126.booklet.settings via framework
-```
+## 4. 原生阅读如何回到墨巢书架
 
-对照：如果按钮里用 `Runtime.exec("lipc-set-prop ... start ...")`，就绕过了历史栈，
-✕ 会落到 `KPPMainApp`。
+权威实现：[ReaderReturnAction.java](../sdk/src/com/slisea/reader/ReaderReturnAction.java)，由 [ReaderBooklet.java](../sdk/src/com/slisea/reader/ReaderBooklet.java) 管理。
 
-### 3.4 一个失效的接口
+### 已证实的机制
 
-`ChromeHeaderBar.a(BookletContext, ActionListener)` 看起来是"注册 chrome 标题栏按钮监听器"，
-但它的实现 `ChromeTitleBarController.c(...)` 只打一句 deprecated 警告就返回，**是空实现**。
-不要指望用它接管 ✕。
+1. 原生reader发布的 `lastChromeConfig` 中，退出按钮为 `KPP_EXIT_BOOK`，`notifyLegacyApp=false`，由native系统处理。修复前用户退出进入 `KPP_LIBRARY`；默认主页仍是自制home，不能靠重设默认应用解决。
+2. 本地 `Reader-utils.jar` 的 `JSONUtils` 生成该按钮；action id以 `KPP_` 开头时设置 `handling=system`，普通回调用 `handling=notifyApp`。未找到可直接设外部返回目标的ReaderSDK setter，也未证实 `return=` URI参数有效；不要凭名字添加参数。
+3. 自制书架打开书前 `arm()`；返回书架 `start()` 时 `disarm()`。`stop()` 关闭HTTP接收，但不销毁返回动作，否则切到reader时回调也会消失。
+4. 独立LIPC源 `com.slisea.reader.return` 导出只写 `invokeAction`。监听准确事件名 `com.lab126.winmgr/chromeVisiblityChange`（原生拼写如此）与 `appmgrd/historyChange`；没有Timer、睡眠轮询或后台shell守护。
+5. 事件到来后在EDT检查：armed、activeApp为原生reader、模板为inBook、包含原生退出按钮。通过 `chromebar.configureChrome` 把它改成 `inknestReturnToShelf` / “返回书架” / `handling=notifyApp`，保留其他顶部按钮并防止重复替换。
+6. 点自制按钮后回调明确启动 `app://com.slisea.reader`，不先启动原生书库再强拉。已用用户点击及activeApp/context/按钮配置交叉验证。
 
-## 4. chrome 标题栏文案
+### 生命周期与限制
 
-`ChromeHeaderRequest` 可以设置标题，但它作用于**该 booklet 自己的** chrome 上下文。
-如果 booklet 是以叠加方式启动的（容器 `screenY>0`），标题可能看不到。
-在 `default-chrome-style=T` 的方案下，标题位由框架根据应用注册信息渲染，
-一般不需要手动调用 `syncHeaderRequest()`。
+- LIPC源和两条事件订阅在创建书架时建立，在 `destroy()` 时清理；**不是每次阅读结束就销毁**。disarmed时事件直接返回。
+- 当前 `armed` 是布尔值，并不跟踪书籍URI或全局所有应用生命周期；绕过自制返回去设置/其他页面、打开失败、实例被框架卸载等路径尚未全面验收，不能称为系统级导航拦截器。
+- `configureChrome` 更新顶部按钮集合及其source，不是对固件二进制打补丁。其余菜单/辅助按钮的owner以及反复开关工具栏、长会话均需回归；不要宣称除退出按钮外所有chrome语义绝对不变。
+- 原生书内进度由reader处理；返回正确不等于进度恢复/批注/DRM已全部验证。具体矩阵见 [20](20-小说书架与推送.md#验收矩阵)。
+- 回调目前先解除armed再写启动属性，LIPC失败没有重试恢复；配置失败只记stderr，不把返程不可用反馈给书架状态。成功路径已实测，不等于异常路径可靠。这两项是现有代码的已知改进点，本次文档整理不改变设备行为。
+- 本次回读中搜索提示曾变空，不能声称只替换退出按钮就保证所有chrome字段不变。
 
-字段映射（反编译确认）：
+## 5. 排查与验收清单
 
-- `h(String primary, String secondary, String third, boolean useDefaultPrimary)`
-- JSON 键：`primary` / `secondary` / `titleLang` / `useDefaultPrimary` / `showSearchView` / `buttons`
-
-## 5. 落地清单
-
-自建主页当前的配置组合：
-
-1. `appreg.db` 中 `com.slisea.home` 注册为 `application` 处理器，`defaultAssoc=true`；
-2. `properties.default-chrome-style = T`；
-3. `/app/registry/decanter_home_default_app.install` 的 `handlerId` 指向 `com.slisea.home`；
-4. `/etc/init/kindle-home.conf` 在 `framework_ready` 后拉起主页（一次性 task）；
-5. 主页内所有跳转走 `BookletServices.a(...)`，保证历史栈正确。
-
-这样：开机进主页、✕ 回主页、状态栏保留、无多余按钮，且不依赖任何监听脚本。
-
-## 8.9 ✕ 的真实语义：历史栈回退（关键）
-
-✕ 不是"关闭当前应用"，它触发 `com.lab126.appmgrd` 的 `close`，
-而 `close` 的行为是**从 appmgrd 历史栈里回退一条**。
-
-实测 `lipc-wait-event com.lab126.appmgrd "historyChange"` 可以看到真实栈内容：
-
-```
-historyChange "app://com.lab126.KPPMainApp?view=KPP_HOME" "app://com.lab126.booklet.settings" "KPP_HOME" "" 0 5
+```sh
+lipc-get-prop com.lab126.appmgrd activeApp
+lipc-get-prop com.lab126.appmgrd activeContext
+lipc-get-prop com.lab126.appmgrd peekAppHistoryURI
+lipc-get-prop com.lab126.appmgrd peekHistoryView
+lipc-get-prop com.lab126.chromebar lastChromeConfig
 ```
 
-也就是说历史条目里混着 KPPMainApp 的 KPP 视图。结论：
+返回修复后应见 `activeApp=com.slisea.reader`，按钮id为 `inknestReturnToShelf`，配置source为自制return源。只看“页面有字”或默认关联，不足以证明导航正确。
 
-- 只要 KPPMainApp 在跑，它就会把 `KPP_HOME` / `KPP_LIBRARY` 写进历史栈；
-- 从设置页点 ✕，回退目标就是这些 KPP 视图，于是落到**原生书库页**；
-- 把 KPPMainApp 停掉但不清历史，`close` 会找不到目标，弹"应用程序出错 无法启动选定的应用程序"。
+任何chrome变更必须检查：状态栏、原生设置标题/首行/菜单/✕、顶部下拉、小说打开/返回、辅助按钮。模拟 `fakeTap` 曾被设备正常输入模式拦截；成功返回命令不等于真的点击，不为测试切换系统输入模式。
 
-### 正确做法（已实测验证）
+### 作废结论（保留原因，不再作为操作依据）
 
-1. **KPPMainApp 必须保持运行**：`kppmainapp.conf` 保持原生内容
-   （三条 `/usr/bin/register` + `exec /app/bin/KPPMainApp`），
-   **不要**改成"只注册不运行"。
-   停掉它的实测后果：设置页容器从 y=0 开始，状态栏直接盖住标题栏和第一行列表，
-   标题、⋮ 菜单、✕ 全部消失，顶部下拉菜单失效。
-   状态栏本身由 `cvm` 提供，停掉 KPPMainApp 后仍在；但**标题栏、✕、菜单依赖它**。
-   （这条曾经被写反过，见 §8.9 的教训。）
-2. 开机清空历史栈，再用 `startdefault` 激活默认应用：
-   `lipc-set-prop -i com.lab126.appmgrd clearAllContext 1`，
-   然后 `lipc-set-prop -i com.lab126.appmgrd startdefault 0`。
-   清空之后历史栈的基座是我们自己的主页，设置页的 ✕ 回退目标就是主页。
-3. 应用间跳转继续用框架 `BookletServices.a(booklet, appId, SwitchStatus)`，
-   这样跳转会把当前页面写入历史，✕ 才能逐级回退。
-
-验证过的链路（**KPPMainApp 运行中**）：开机清空历史 → `startdefault` 进主页 →
-起设置 → `close` → `appActivating com.slisea.home`，画面回到自建主页，
-设置页标题栏、⋮、✕ 均正常显示。
-
-### 教训：这条结论曾经写反
-
-早期一度认为"停掉 KPPMainApp 后状态栏、设置页、切换全部正常"，据此把
-`kppmainapp.conf` 改成只注册不运行。实测证明这个结论是错的——设置页会整体上移、
-标题栏和 ✕ 消失。原因是当时只验证了状态栏还在，没有检查设置页的容器几何。
-
-**验证 chrome 相关改动时，必须同时检查**：状态栏、标题栏、✕、⋮ 菜单、
-设置页首行是否被遮挡、下拉菜单能否展开。只看状态栏会得出错误结论。
-
-### 相关 lipc
-
-| 属性 | 作用 |
-|---|---|
-| `com.lab126.appmgrd close` | 历史回退（✕ 的行为） |
-| `com.lab126.appmgrd startdefault` | 激活 appreg 里的默认应用 |
-| `com.lab126.appmgrd clearAllContext` | 清空历史栈 |
-| `com.lab126.appmgrd activeView` / `peekHistoryView` | 查当前视图 / 回退目标 |
-
-## 8.10 自建页面必须自带返回入口
-
-自建 booklet 用 `default-chrome-style=T` 时只有状态栏，没有标题栏和 ✕。
-如果把"怎么退出这个页面"完全交给框架的默认行为，一旦 chrome 状态变化
-（例如误停 KPPMainApp），用户就会卡在页面里出不去——SSH 配置页就发生过这种情况。
-
-**规则：自建页面自己提供返回按钮**，通过 `BookletServices.a(...)` 跳回上一级应用。
-例如 SSH 配置页的「返回设置」按钮跳 `com.lab126.booklet.settings`。
-这样导航能力不依赖 chrome，也不会因为框架状态变化而失效。
-
-```java
-Object svc = ctx.getService(com.amazon.kindle.booklet.BookletServices.class);
-((com.amazon.kindle.booklet.BookletServices) svc).a(this, appId,
-        new com.amazon.kindle.booklet.BookletServices.SwitchStatus() {
-            @Override public void mv(int status) { }
-        });
-```
-
-同时把 `com.slisea.sshconfig` 的 `default-chrome-style` 显式设为 `T`，
-不要依赖默认值——默认值会随框架状态变化。
-
-### `default-chrome-style` 的实测行为
-
-| 值 | 效果 |
-|---|---|
-| `T` | 状态栏保留，容器 `screenY=101`、高 1347，无标题栏、无 ✕ |
-| `nh` | 状态栏消失，容器从 y=0 开始 |
-| `ts` / `t` | 与默认值无可见差别 |
-| `TSB` | **无效值**，等同于未设置 |
-
-注意：这个属性对**原生设置页**不起作用——设置页的标题栏、⋮、✕ 来自
-KPPMainApp 提供的 chrome，不是由该属性控制。给设置页设 `T`/`ts`/`nh` 只能改变
-状态栏有无，不能把标题栏找回来。
+- “停KPP后所有chrome一起消失”与“停KPP一切正常”都不准确：混淆了状态栏和原生设置chrome。
+- “TSB是三种枚举的组合”无实测支持，不能作为配置语法。
+- “BookletServices能解决所有外部应用返回”不成立：reader专用退出动作是独立处理链。
+- “修改默认主页就能改变KPP_EXIT_BOOK目标”已被本次默认home仍正确、退出仍进原生书库的证据否定。

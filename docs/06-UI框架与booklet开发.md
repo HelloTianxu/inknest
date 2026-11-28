@@ -28,14 +28,17 @@ mesquite widget (HTML/JS)       ← 帮助、客服、浏览器、订阅等
 
 **这是本机最终采用的开发方式**，也是亚马逊自己开发界面的方式：用官方框架 API 写 Java booklet，编译、打包、注册，由 `appmgrd` 正常加载。
 
-之前走过的逆向路线（改常量池、改 mesquite 静态页）保留在 6.5 作为备用手段，但**新功能一律走正向路径**。
+历史逆向路线（常量池、mesquite页面）见 [07](07-booklet加载注册与逆向.md)；新功能优先用现有框架API。读取字节码确认接口与实际行为，不等于要修改固件。
 
 #### 6.2.1 准备编译环境
 
-Mac 上装 JDK（编译目标 Java 8，与设备一致）：
+先使用本地已有JDK17和 `sdk/lib/`。不得为“刷新验证”重复下载依赖；只有确实缺少时才一次性准备，并保留本地副本。下面是缺失时的准备示例，不是每次构建步骤。
+
+检查本机现有JDK（编译目标Java8，与设备一致）：
 
 ```sh
-brew install openjdk@17
+# 只有本地缺少时才安装，先征得环境变更同意
+# brew install openjdk@17
 /opt/homebrew/opt/openjdk@17/bin/javac --version
 ```
 
@@ -135,14 +138,24 @@ insert into associations(handlerId,interface,contentId,defaultAssoc) values ('co
 
 #### 6.2.6 部署与启动
 
-```sh
-# 同一个会话里 remount + 写入 + sync
-ssh root@kindle 'mntroot rw; cat > /opt/amazon/ebook/booklet/hello.jar; sync' < hello.jar
+先备份目标jar和appreg，编译/测试通过后仅部署本模块。SSH参数需按自己的设备配置，不能从历史示例复制凭据。
 
-# 重启后启动（注册表在 appmgrd 启动时加载，改 appreg.db 必须重启）
-ssh root@kindle 'reboot'
+```sh
+# 同一个SSH会话：remount + 写新文件 + 成功后替换 + sync
+ssh root@kindle 'mntroot rw && cat > /opt/amazon/ebook/booklet/hello.jar.new && mv /opt/amazon/ebook/booklet/hello.jar.new /opt/amazon/ebook/booklet/hello.jar && sync' < hello.jar
+# 比较本地与设备hash；一致后再讨论重载
+ssh root@kindle 'md5sum /opt/amazon/ebook/booklet/hello.jar'
+```
+
+不要边写入最终jar边让框架加载；每条stdin推送命令只写一个文件。新注册或默认关联变更可能需重启appmgrd刷新缓存；修改已加载类需重载cvm。两者不同，**不默认整机reboot**。
+
+预计界面框架重载60–90秒，执行前说明时间并获同意。获同意后按实际变更选择 `initctl restart appmgrd`（刷新注册缓存）及/或 `killall cvm`（加载新class），用短探测检查 `com.lab126.kaf/frameworkStarted`、KPP运行、实际activeApp和新界面，不仅看进程存在。首次注册需在重载之后再启动目标应用：
+
+```sh
 ssh root@kindle 'lipc-set-prop com.lab126.appmgrd start app://com.example.hello'
 ```
+
+启动失败先读日志和URI，不用重启试运气。截图残留可能是未完成渲染/旧错误框；源码已改、jar已写、MD5一致、类已重载、用户链路成功是五个不同阶段。
 
 #### 6.2.6.1 热更新（关键）
 
@@ -166,7 +179,7 @@ sdk/deploy.sh home        # 编译 + 打包 + 部署 + 热重载（约 60 秒）
 sdk/shot.sh               # 抓屏渲染成 PNG
 ```
 
-60 秒是框架路径的下限（框架启动本身就要这么久）。需要秒级迭代的话，可以把界面做成独立 JVM 进程直接画 `/dev/fb0`，代价是失去框架的状态栏和触摸分发。
+重载时间是当前设备的经验估计，不是固定下限。秒级迭代应先用纯Java组件测试和本地布局检查缩小改动，再有计划地实机重载；独立JVM直接画framebuffer会失去框架输入/chrome，不能视为等价开发路径。独立 [reader构建](../sdk/build-reader.sh) 使用临时目录自动清理；现有 `deploy.sh` 与锁屏构建仍会保留本地build目录，不能笼统声称所有脚本都零临时残留。
 
 #### 6.2.7 界面尺度（实测）
 
@@ -211,10 +224,7 @@ private void applyTopInset(Container c) {
 }
 ```
 
-**不要停掉 KPPMainApp**：框架的 chrome（标题栏、⋮ 菜单、✕、顶部下拉菜单）依赖它。
-停掉之后设置页容器会从 y=0 开始，状态栏直接盖住标题栏和第一行列表，标题/⋮/✕ 全部消失。
-正确做法是让 KPPMainApp 继续运行（`exec /app/bin/KPPMainApp`），把自建主页**叠在它上面**。
-历史栈的处理见 [08-chrome与导航控制](08-chrome与导航控制.md) §8.9。
+KPP保留和容器/chrome机制仅以 [08](08-chrome与导航控制.md#1-先区分状态栏原生-chrome-和自制标题) 为准。自制booklet是独立的前台应用，不是靠不断覆盖KPP framebuffer假装主页；容器位置须按应用样式和实际布局核验，不能把原生设置页y=216硬套到使用T的自制页面。
 
 **不要用 null layout**：`create()` 执行时容器尺寸还是 0×0（实测 `container=0x0`），布局是框架之后做的。用 `BorderLayout`/`GridLayout` 这类标准布局管理器，框架布局时会自动分配尺寸；自己写 `doLayout()` 用 `getHeight()` 会在尺寸为 0 时算出错误的边界。
 
@@ -239,7 +249,7 @@ private void applyTopInset(Container c) {
 
 #### 6.2.9 本机实例
 
-本机有两个完整实例，都走这条路：
+本机已有主页、应用页、SSH配置、锁屏配置和墨巢书架。以下保留两个早期实例的用途摘要；当前模块清单见 [附录A](appendix-A-文件清单.md)，小说的API/测试/实机验收仅见 [20](20-小说书架与推送.md)。
 
 **SSH 配置 booklet** —— `kindle-kit/sdk/src/com/slisea/sshconfig/SshConfigBooklet.java`：读取 `/mnt/us/launcher/config.conf`、检查 `/proc/net/tcp` 监听状态、切换开关、显示运行日志。页面自带「返回设置」按钮（走 `BookletServices` 跳转），不依赖 chrome 的 ✕。
 
@@ -249,11 +259,8 @@ private void applyTopInset(Container c) {
 
 ![主页 booklet](home.png)
 
-**首屏接管**：保留设备原生 `kppmainapp.conf`，不要用无限sleep或自建booklet替代它的进程。新增 `/etc/init/kindle-home.conf`，在框架就绪后清理历史栈并启动默认自建主页；同时把 `appreg.db` 的 `application` 默认关联指向自建booklet：
+**首屏接管**的默认关联、历史清理和KPP保留规则统一见 [08](08-chrome与导航控制.md#默认主页与启动历史)，不要在多个教程中维护第二套SQL/启动操作。
 
-```sql
-update associations set defaultAssoc='false' where handlerId='com.lab126.KPPMainApp';
-update associations set defaultAssoc='true' where handlerId='com.slisea.home';
-```
+新booklet开发还必须实现正确生命周期：`start(URI)`不是无参start；网络socket、LIPC source/订阅、定时器须分别确定在哪个stop/destroy阶段关闭。阅读返程订阅需要在切到原生reader时保留，而HTTP接收必须停止，不能统一一刀切。
 
 界面结构：状态栏（框架）、上半栏万年历、下半栏监控、底部导航（主页/应用/设置）+ 启动时间戳（用于确认是否热重载）。
