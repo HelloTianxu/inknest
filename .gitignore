@@ -1,0 +1,18 @@
+# Never commit device credentials, firmware, private photos or proprietary SDKs
+keys/
+backup/
+sdk/lib/
+sdk/booklet/
+sdk/build*/
+sdk/*.jar
+sdk/manifest*.txt
+*.bin
+*.sqsh
+*.zip
+*.tar.gz
+*.raw
+*.log
+**/hostkey
+**/dropbear
+**/photos/
+.DS_Store

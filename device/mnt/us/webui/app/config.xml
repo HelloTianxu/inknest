@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:kindle="http://kindle.amazon.com/ns/widget-extensions"
+    id="com.kindle.diy.ssh" version="1.0" viewmodes="application">
+    <content src="index.html" />
+    <kindle:gestures>
+        <kindle:param name="swipe" value="yes"/>
+        <kindle:param name="tap" value="yes"/>
+    </kindle:gestures>
+</widget>

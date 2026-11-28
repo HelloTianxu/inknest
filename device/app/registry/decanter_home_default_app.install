@@ -1,0 +1,11 @@
+{
+    "def": "association",
+    "assoc": {
+        "interface": "application",
+        "handlerId": "com.slisea.home",
+        "contentIds": [
+            "none"
+        ],
+        "default": "true"
+    }
+}
