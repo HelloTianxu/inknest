@@ -46,6 +46,17 @@ read_config() {
   done < "$CONF" 2>/dev/null
 }
 
+ensure_port_open() {
+  if iptables -C INPUT -p tcp --dport "$1" -j ACCEPT 2>/dev/null; then
+    return 0
+  fi
+  if iptables -I INPUT -p tcp --dport "$1" -j ACCEPT 2>/dev/null; then
+    log "fw: opened tcp/$1"
+    return 0
+  fi
+  return 1
+}
+
 start_dropbear() {
   log "start dropbear port=$port"
   # 端口切换后旧监听进程还在：先清掉，避免两个 dropbear 各占一个端口
@@ -60,14 +71,7 @@ start_dropbear() {
         ;;
     esac
   fi
-  # Kindle 的 iptables 会 DROP 未放行的入站端口：切端口后必须同步放行
-  if iptables -C INPUT -p tcp --dport "$port" -j ACCEPT 2>/dev/null; then
-    :
-  elif iptables -I INPUT -p tcp --dport "$port" -j ACCEPT 2>/dev/null; then
-    log "fw: opened tcp/$port"
-  else
-    log "fw: cannot open tcp/$port"
-  fi
+  ensure_port_open "$port" || log "fw: cannot open tcp/$port"
   esz=$(wc -c < "$DIR/dropbear.err" 2>/dev/null)
   if [ -n "$esz" ] && [ "$esz" -gt 16384 ]; then
     tail -c 8192 "$DIR/dropbear.err" > /tmp/de.tmp 2>/dev/null && mv /tmp/de.tmp "$DIR/dropbear.err"
@@ -121,6 +125,7 @@ run_agent() {
 log "supervisor start pid=$$"
 fails=0
 n=0
+last_st=""
 whex=$(printf '%04X' "$WEBUI_PORT")
 
 while :; do
@@ -132,9 +137,12 @@ while :; do
   phex=$(port_hex "$port")
   listen_port_in "$whex" < /proc/net/tcp || start_webui
   if [ "$enabled" != "0" ]; then
+    listen_port_in "$phex" < /proc/net/tcp || start_dropbear
     read -r st < /sys/class/net/wlan0/operstate 2>/dev/null
-    if link_ok "$st" && default_route_in wlan0 < /proc/net/route; then
-      listen_port_in "$phex" < /proc/net/tcp || start_dropbear
+    if [ "$st" != "$last_st" ] || [ $((n % 6)) -eq 0 ]; then
+      last_st=$st
+      ensure_port_open "$port"
+      ensure_port_open "$WEBUI_PORT"
     fi
   else
     if listen_port_in "$phex" < /proc/net/tcp; then

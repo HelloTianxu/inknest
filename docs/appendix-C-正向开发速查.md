@@ -1,25 +1,60 @@
-# 附录C：正向开发入口速查
+# 附录C：常用研发与验证命令速查
 
-> 只导航到权威文档和脚本，不维护第二套注册/重载命令。命令在仓库根目录执行；设备参数自行配置。
+> 完整工程准则与四级验证门禁请参阅 **[00-研发总纲与工程规范](00-研发总纲与开发流程.md)**，Booklet 部署与热重载机制请参阅 **[06-UI框架与booklet开发](06-UI框架与booklet开发.md)**。
 
-| 要做什么 | 入口与边界 |
-|---|---|
-| 准备本地依赖、最小booklet、注册 | [06](06-UI框架与booklet开发.md#62-正向开发路径java-booklet推荐)，复用本地JDK/自有设备jar |
-| 通用jar部署与重载 | [06部署](06-UI框架与booklet开发.md#626-部署与启动)，先备份/测试/hash，重载与整机重启不同 |
-| 构建/部署home、apps、sshconfig | [deploy.sh](../sdk/deploy.sh)，只支持这3模块，会重载框架，不是纯构建命令 |
-| 锁屏构建/测试 | [19](19-锁屏配置与照片推送.md)、[build-lockscreen.sh](../sdk/build-lockscreen.sh)、[test_lockscreen.sh](../tests/test_lockscreen.sh) |
-| 小说构建/测试 | [20](20-小说书架与推送.md#构建部署与回退)、[build-reader.sh](../sdk/build-reader.sh)、[test_reader.sh](../tests/test_reader.sh) |
-| 原生阅读返程、默认应用与chrome | [08](08-chrome与导航控制.md)，不要盲改默认app或停止KPP |
-| 应用入口安装与中文布局 | [18](18-应用页与程序安装.md) |
-| 截图/设备状态 | [shot.sh](../sdk/shot.sh)、[16命令速查](16-常用命令速查.md) |
-| 模块/路径映射 | [附录A](appendix-A-文件清单.md) |
+## 1. InkNest 模块测试与离线构建
 
 ```sh
-# 离线组件回归，不接触设备
-sh tests/test_reader.sh
+# 离线组件测试（不接触真机）
+sh tests/test_inkui.sh
+sh tests/test_home.sh
 sh tests/test_lockscreen.sh
-# 小说离线打包（需要本地框架依赖）
+sh tests/test_reader.sh
+sh tests/test_chess.sh
+sh tests/test_chess_ui.sh
+sh tests/test_words_store.sh
+sh tests/test_words_ai_client.sh
+
+# 离线打包对应模块 jar（需先在 sdk/lib/ 准备自有设备框架签名 jar）
+sh sdk/build-inkui.sh
+sh sdk/build-home.sh
+sh sdk/build-lockscreen.sh
 sh sdk/build-reader.sh
+sh sdk/build-chess.sh
+sh sdk/build-words.sh
 ```
 
-预计超过一分钟的框架重载需先说明60–90秒并获同意；不默认整机reboot。测试目录须清理，恢复备份和最终jar按目的保留。一次通过的单元断言不能替代阅读打开、返回目标和辅助菜单的实机检查。
+## 2. 墨巢 AI（`inknest-ai` 子模块）研发闭环
+
+```sh
+cd inknest-ai
+
+# L1：静态编译与设备 compact1 / AGUI API 契约检查
+python3 environment/api_contract.py --stage all
+python3 environment/agui_runtime_check.py
+
+# L2：按模块快速运行 -Xmx32m 离线单元测试
+python3 test.py --modules provider agent mcp memory persistence inkui ui
+
+# L3：生成 1072×1448 300 DPI 视觉样张（加 --local 为本机离线渲染）
+python3 tools/preview.py --local
+
+# 构建确定性 Booklet 产物 (.out/build/inknest-ai.jar) 并部署至真机
+python3 build.py
+KINDLE_HOST=<your-kindle-ip> KINDLE_KEY=~/.ssh/your_kindle_key ./scripts/deploy.sh --reload
+```
+
+## 3. 实机状态核查与抓屏
+
+```sh
+export KINDLE_HOST=<your-kindle-ip>
+export KINDLE_PORT=2222
+export KINDLE_KEY=~/.ssh/your_kindle_key
+
+# 抓取当前真机屏幕（读取 /dev/fb0 解码为 1072×1448 灰度 PNG）
+./sdk/shot.sh
+
+# 检查 UI 框架就绪状态与当前前台 Booklet
+ssh -p "$KINDLE_PORT" -i "$KINDLE_KEY" "root@$KINDLE_HOST" \
+  'lipc-get-prop com.lab126.kaf frameworkStarted; lipc-get-prop com.lab126.appmgrd activeApp'
+```

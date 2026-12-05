@@ -1,16 +1,16 @@
-# README 实机截图
+# 界面预览素材索引
 
-采集日期：2026-11-29（Asia/Shanghai）。设备：Kindle Paperwhite 3，固件5.16.2.1.1。
+本目录存放项目主页（`README.md`）引用的 Kindle Paperwhite 3（固件 `5.16.2.1.1`，屏幕分辨率 `1072 × 1448`，300 DPI）界面截图。
 
-所有图片均为设备framebuffer实际画面：8bpp、stride1088，移除每行16字节不可见padding后保留1072×1448完整屏幕。不缩放、不重绘、不遮盖内网IP或内容；未进入API密钥配置页，未发起新AI生成、开启接收服务或改动棋局。
-
-| 文件 | 画面 |
+| 文件 | 对应模块与画面内容 |
 |---|---|
-| [home.png](home.png) | 万年历与系统运行状态（进入后CPU显示采样中属于真实状态） |
-| [apps.png](apps.png) | 紧凑版墨巢应用入口 |
-| [reader.png](reader.png) | 当前我的书架列表，无书籍正文复制 |
-| [chess.png](chess.png) | 自动恢复的中国象棋对局 |
-| [words.png](words.png) | 单词学习器拼图首页与当前学习统计 |
-| [lockscreen.png](lockscreen.png) | 照片锁屏配置页，未开启接收 |
-
-这组截图为本次明确要求保留原始内容的展示材料。历史文档里的脱敏截图仍保留原状，不能把历史脱敏说明套用到本目录。
+| [home.png](home.png) | 墨巢主页：公历/农历万年历与系统运行状态监控面板 |
+| [apps.png](apps.png) | 墨巢应用中心：紧凑分页式应用启动列表 |
+| [reader.png](reader.png) | 我的书架：本地书籍管理与原生阅读器联动入口 |
+| [chess.png](chess.png) | 中国象棋：黑白墨水屏高对比棋盘与对局界面 |
+| [words.png](words.png) | AI 单词学习器：四宫格学习首页与进度统计 |
+| [lockscreen.png](lockscreen.png) | 照片锁屏配置：局域网手机传图与原生锁屏设置界面 |
+| [agent-hub.png](agent-hub.png) | 墨巢 AI：零滚动条定高会话中心与多标签筛选 |
+| [agent-chat.png](agent-chat.png) | 墨巢 AI：圆角对话气泡、自动折叠思考条、Markdown 排版与多分支切换 |
+| [agent-streaming.png](agent-streaming.png) | 墨巢 AI：SSE 实时流式推理与正文输出 |
+| [agent-composer.png](agent-composer.png) | 墨巢 AI：上半屏防遮挡提问编写面板与原生中文软键盘协同 |

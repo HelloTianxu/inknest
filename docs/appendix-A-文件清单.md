@@ -1,54 +1,37 @@
-# 附录A：当前模块与文件映射
+# 附录A：模块与设备路径映射
 
-> 这是索引，不是另一套安装手册。实现以链接源码为准；参数/验收分别归对应专题。
-> 本地自有固件jar、密钥、备份与构建产物不等于公开项目包含这些材料。
+> 本表汇总仓库各功能模块的许可证、源码位置与 Kindle 设备端安装落点；具体协议与使用方式请参阅对应专题文档。
 
-## 前台应用
+## 1. 前台 Booklet 与共享 UI 模块
 
-| 模块 / id | 源码 | 设备jar | 权威专题 |
-|---|---|---|---|
-| 主页 `com.slisea.home` | [HomeBooklet](../sdk/src/com/slisea/home/HomeBooklet.java)、[LunarCalendar](../sdk/src/com/slisea/home/LunarCalendar.java) | `/opt/amazon/ebook/booklet/slisea-home.jar` | [UI开发](06-UI框架与booklet开发.md)、[导航](08-chrome与导航控制.md) |
-| 应用页 `com.slisea.apps` | [AppsBooklet](../sdk/src/com/slisea/apps/AppsBooklet.java) | `/opt/amazon/ebook/booklet/slisea-apps.jar` | [18](18-应用页与程序安装.md) |
-| SSH配置 `com.slisea.sshconfig` | [SshConfigBooklet](../sdk/src/com/slisea/sshconfig/SshConfigBooklet.java) | `/opt/amazon/ebook/booklet/sshconfig.jar` | [04](04-SSH与远程访问.md) |
-| 锁屏配置 `com.slisea.lockscreen` | [源码目录](../sdk/src/com/slisea/lockscreen/) | `/opt/amazon/ebook/booklet/slisea-lockscreen.jar` | [19](19-锁屏配置与照片推送.md) |
-| 墨巢书架 `com.slisea.reader` | [源码目录](../sdk/src/com/slisea/reader/) | `/opt/amazon/ebook/booklet/slisea-reader.jar` | [20](20-小说书架与推送.md) |
-| 墨巢象棋 `com.slisea.chess` | [源码目录](../sdk/src/com/slisea/chess/) | `/opt/amazon/ebook/booklet/slisea-chess.jar` | [21](21-墨巢象棋.md) |
+| 模块 / `appId` | 许可证 | 源码位置 | 设备安装路径 | 关联文档 |
+|---|---|---|---|---|
+| **共享组件库 `com.slisea.inkui`** | MIT | [sdk/src/com/slisea/inkui/](../sdk/src/com/slisea/inkui/) | 随各消费者 Booklet 打包 | [25-InkUI规范](25-InkUI墨水屏界面规范.md) |
+| **墨巢 AI `com.slisea.inknestai`** | AGPL-3.0 | 子模块 [inknest-ai/](https://github.com/HelloTianxu/inknest-ai) | `/opt/amazon/ebook/booklet/inknest-ai.jar` | [InkNest AI 文档](https://github.com/HelloTianxu/inknest-ai) |
+| 主页 `com.slisea.home` | MIT | [sdk/src/com/slisea/home/](../sdk/src/com/slisea/home/) | `/opt/amazon/ebook/booklet/slisea-home.jar` | [06](06-UI框架与booklet开发.md) · [08](08-chrome与导航控制.md) |
+| 应用中心 `com.slisea.apps` | MIT | [sdk/src/com/slisea/apps/](../sdk/src/com/slisea/apps/) | `/opt/amazon/ebook/booklet/slisea-apps.jar` | [18](18-应用页与程序安装.md) |
+| SSH 配置 `com.slisea.sshconfig` | MIT | [sdk/src/com/slisea/sshconfig/](../sdk/src/com/slisea/sshconfig/) | `/opt/amazon/ebook/booklet/sshconfig.jar` | [04](04-SSH与远程访问.md) |
+| 锁屏配置 `com.slisea.lockscreen` | MIT | [sdk/src/com/slisea/lockscreen/](../sdk/src/com/slisea/lockscreen/) | `/opt/amazon/ebook/booklet/slisea-lockscreen.jar` | [19](19-锁屏配置与照片推送.md) |
+| 我的书架 `com.slisea.reader` | MIT | [sdk/src/com/slisea/reader/](../sdk/src/com/slisea/reader/) | `/opt/amazon/ebook/booklet/slisea-reader.jar` | [20](20-小说书架与推送.md) |
+| 中国象棋 `com.slisea.chess` | MIT | [sdk/src/com/slisea/chess/](../sdk/src/com/slisea/chess/) | `/opt/amazon/ebook/booklet/slisea-chess.jar` | [21](21-墨巢象棋.md) |
+| AI 单词学习器 `com.slisea.words` | MIT（词库 CC BY-SA 4.0） | [sdk/src/com/slisea/words/](../sdk/src/com/slisea/words/) | `/opt/amazon/ebook/booklet/slisea-words.jar` | [22](22-AI单词学习器.md) |
+| 早期聊天原型 `com.slisea.chat` | MIT（归档参考） | [sdk/src/com/slisea/chat/](../sdk/src/com/slisea/chat/) | `/opt/amazon/ebook/booklet/slisea-chat.jar` | [23](23-AI聊天.md) · [24](24-Agent核心审查.md) |
 
-设备应用入口为 [lockscreen/app.conf](../device/mnt/us/apps/lockscreen/app.conf) 与 [reader/app.conf](../device/mnt/us/apps/reader/app.conf)、[chess/app.conf](../device/mnt/us/apps/chess/app.conf)。DGX监控/系统信息/网络诊断占位入口和脚本已从当前源码移除；主页真实系统面板未删除。原生reader不是新的自制阅读排版器，格式关联仍属于 `com.lab126.booklet.reader`。
+设备应用中心发现配置位于 [device/mnt/us/apps/](../device/mnt/us/apps/)；`appreg.db` 增量注册补丁位于 [device/appreg/](../device/appreg/)（墨巢 AI 自身补丁与入口位于 `inknest-ai/device/`）。
 
-## 构建与测试入口
+## 2. 构建、预览、测试与运维脚本
 
-| 入口 | 当前范围 |
+| 脚本入口 | 功能说明 |
 |---|---|
-| [deploy.sh](../sdk/deploy.sh) | home/apps/sshconfig，构建+推送+重载；不能传reader/lockscreen |
-| [build-home.sh](../sdk/build-home.sh)、[test_home.sh](../tests/test_home.sh) | 主页仅构建；内存统计与居中布局独立测试，临时目录清理 |
-| [build-lockscreen.sh](../sdk/build-lockscreen.sh) | 锁屏离线构建，保留build目录和jar |
-| [build-reader.sh](../sdk/build-reader.sh) | 小说离线构建，临时编译目录清理，保留reader.jar |
-| [test_lockscreen.sh](../tests/test_lockscreen.sh) | 独立照片/原生锁屏文件组件测试 |
-| [test_reader.sh](../tests/test_reader.sh) | 独立存储/HTTP与文件URI测试，不含原生返回动作自动测试 |
-| [build-chess.sh](../sdk/build-chess.sh) | 象棋离线构建，优先使用设备AGUI签名检查 |
-| [test_chess.sh](../tests/test_chess.sh)、[test_chess_ui.sh](../tests/test_chess_ui.sh) | 规则、AI、界面交互、存档；无需专有SDK |
-| [shot.sh](../sdk/shot.sh) | 设备framebuffer抓屏 |
+| `sdk/build-{inkui,home,lockscreen,reader,chess,words,chat}.sh` | 各 InkNest 模块离线编译与打包脚本 |
+| `tests/test_*.sh` | InkNest 各模块单元与界面几何回归测试 |
+| [sdk/deploy.sh](../sdk/deploy.sh) | `home` / `apps` / `sshconfig` 构建、原子推送与框架热重载 |
+| [sdk/shot.sh](../sdk/shot.sh) | 从设备 `/dev/fb0` 读取原始帧缓冲并解码为 `1072 × 1448` PNG |
+| [scripts/backup.sh](../scripts/backup.sh) · [push.sh](../scripts/push.sh) · [restore.sh](../scripts/restore.sh) | SSH 封装推送与设备备份恢复工具（公共函数位于 [scripts/lib.sh](../scripts/lib.sh)） |
+| [scripts/export_public.py](../scripts/export_public.py) | 按白名单与脱敏规则导出公开源码树 |
+| `inknest-ai/{build.py,test.py,scripts/deploy.sh}` | 墨巢 AI 子模块的确定性构建、`-Xmx32m` 测试与一键部署工具 |
 
-`sdk/lib/` 是本地自有设备框架依赖（当次约591 jar），数量不是兼容标准；公开仓库不再分发。历史settings补丁源码/产物不保证存在于公开导出，不应用死链接当安装输入。
+## 3. 系统守护与应急恢复层
 
-## 稳定层、配置与恢复
-
-- [boot.sh](../device/var/local/kindle-diy/boot.sh)、[lib.sh](../device/var/local/kindle-diy/lib.sh)、[agent.sh](../device/var/local/kindle-diy/agent.sh) → `/var/local/kindle-diy/`。dropbear/hostkey是设备私有材料，不公开。
-- [launcher目录](../device/mnt/us/launcher/) → `/mnt/us/launcher/` 易变配置与agent副本；`apps.conf`已退役，不参与当前应用发现。
-- [kindle-home.conf](../device/etc/init/kindle-home.conf) → 框架就绪后一次性首屏启动；原生kppmainapp作业保留，不用该自制作业替代。
-- [tick.sh](../device/mnt/us/tick.sh)、[tick.cmd](../device/mnt/us/tick.cmd)、[emergency.sh](../device/mnt/us/emergency.sh) → USB应急通道，详见 [03](03-恢复通道与防砖.md)。emergency为一次性机制，源码存在不等于设备仍有待执行文件。
-- [appreg补丁目录](../device/appreg/) → 注册源码；不是整份设备数据库。
-- [backup.sh](../scripts/backup.sh)、[push.sh](../scripts/push.sh)、[restore.sh](../scripts/restore.sh) → 恢复工具；全量操作不能替代模块化部署审核。
-
-## 用户数据与证据
-
-- `/mnt/us/lockscreen/photos`：用户照片；`/var/local/custom_screensavers`：原生自定义锁屏配置，所有权边界见19。
-- `/mnt/us/documents/InkNest`：小说正文与系统产生的附属目录，数据不入Git。
-- `/mnt/us/diag`：诊断、日志、恢复资料。`reader-rollback`是本次有意保留的设备回退资料，不公开。
-- [apps.png](apps.png)：两应用中文标题修复的实机截图，不含配对码或用户正文。
-- `/tmp`分析副本与测试构建属于临时文件，研发完成应清理，不写进手册作为永久依赖。
-
-## 公开导出
-
-[export_public.py](../scripts/export_public.py) 按白名单/脱敏规则导出源码，排除凭据与固件副本。开发仓库和公开快照不是自动双向同步：文档修改后需单独审核导出，不能声称GitHub已更新。许可与历史资料边界见 [PUBLICATION](../PUBLICATION.md)。
+- **稳定守护层**：[device/var/local/kindle-diy/](../device/var/local/kindle-diy/)（`boot.sh`、`lib.sh`、`agent.sh`）与首屏启动作业 [kindle-home.conf](../device/etc/init/kindle-home.conf)。
+- **USB 应急防砖层**：[tick.sh](../device/mnt/us/tick.sh)、[tick.cmd](../device/mnt/us/tick.cmd)、[emergency.sh](../device/mnt/us/emergency.sh)，详见 [03-恢复通道与防砖](03-恢复通道与防砖.md)。

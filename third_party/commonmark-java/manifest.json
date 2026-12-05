@@ -1,0 +1,25 @@
+{
+  "version": "0.21.0",
+  "artifacts": [
+    {
+      "artifact": "commonmark-ext-gfm-tables-0.21.0-sources.jar",
+      "sha256": "47fdcd3b69cd7d73424e2a92c4f5647e070bd035e2420ebc76c2316ffb32cc95",
+      "url": "https://repo.maven.apache.org/maven2/org/commonmark/commonmark-ext-gfm-tables/0.21.0/commonmark-ext-gfm-tables-0.21.0-sources.jar"
+    },
+    {
+      "artifact": "commonmark-0.21.0-sources.jar",
+      "sha256": "a25b642c859cfed4b8a17c58390b49c6ba1cd732866f5220c0dc1dfe51962cdd",
+      "url": "https://repo.maven.apache.org/maven2/org/commonmark/commonmark/0.21.0/commonmark-0.21.0-sources.jar"
+    },
+    {
+      "artifact": "commonmark-ext-task-list-items-0.21.0-sources.jar",
+      "sha256": "180b84b318e8104bf17a9b04a8f28f57eadc9aaccd0d7a2c232919963101b8a6",
+      "url": "https://repo.maven.apache.org/maven2/org/commonmark/commonmark-ext-task-list-items/0.21.0/commonmark-ext-task-list-items-0.21.0-sources.jar"
+    },
+    {
+      "artifact": "commonmark-ext-gfm-strikethrough-0.21.0-sources.jar",
+      "sha256": "45784935ee62d09c0422f0107caa4b4ee403716a8b8e6dda2e48b3af53d51fa7",
+      "url": "https://repo.maven.apache.org/maven2/org/commonmark/commonmark-ext-gfm-strikethrough/0.21.0/commonmark-ext-gfm-strikethrough-0.21.0-sources.jar"
+    }
+  ]
+}

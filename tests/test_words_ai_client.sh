@@ -41,7 +41,7 @@ def run(command, timeout):
             os.killpg(process.pid, signal.SIGKILL)
             raise SystemExit('Test subprocess left child processes behind')
 
-sources = ['AiSettings', 'JsonCodec', 'AiPrompt', 'AiClient']
+sources = ['AiSettings', 'JsonCodec', 'AiPrompt', 'AiClient','ChatReplay']
 run([javac, '--release', '8', '-encoding', 'UTF-8', '-d', build] +
     [os.path.join(root, 'sdk/src/com/slisea/words', name + '.java') for name in sources], 10)
 run([javac, '-source', '8', '-target', '8', '-Xlint:-options', '-encoding', 'UTF-8',

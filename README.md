@@ -4,189 +4,216 @@
 
 # InkNest · 墨巢
 
-### 给闲置 Kindle 一个新家，让墨水屏长出更多应用。
+### 给闲置 Kindle 一个新家，让电子墨水屏长出原生应用生态
 
-**万年历 · 系统监控 · 墨巢应用 · 手机照片锁屏 · 我的书架 · 中国象棋 · AI单词学习器**
+**墨巢 AI Agent · 万年历与系统监控 · 手机照片锁屏 · 本地书架 · 中国象棋 · AI 单词学习器 · InkUI 组件库**
 
-![device](https://img.shields.io/badge/device-Kindle%20Paperwhite%203-222222)
-![local first](https://img.shields.io/badge/local--first-425c50)
-![license](https://img.shields.io/badge/license-MIT-425c50)
+[![Device](https://img.shields.io/badge/device-Kindle%20Paperwhite%203-1d2624)](docs/01-设备与固件基线.md)
+[![UI SDK](https://img.shields.io/badge/UI%20SDK-InkUI%20300%20DPI-425c50)](docs/25-InkUI墨水屏界面规范.md)
+[![AI Agent](https://img.shields.io/badge/Agent-InkNest%20AI%20%E5%A2%A8%E5%B7%A2%20AI-425c50)](https://github.com/HelloTianxu/inknest-ai)
+[![Local First](https://img.shields.io/badge/architecture-Local--First-63786b)](#开始使用)
+[![License](https://img.shields.io/badge/license-MIT-1d2624)](LICENSE)
 
-[功能](#功能) · [照片锁屏](#手机照片--kindle锁屏) · [我的书架](#我的书架) · [中国象棋](#中国象棋) · [AI单词学习器](#ai单词学习器) · [开始使用](#开始使用) · [开发文档](docs/README.md)
+[核心模块](#核心模块) · [墨巢 AI Agent](#墨巢-ai--墨水屏原生-ai-agent) · [界面预览](#界面预览) · [应用指南](#应用指南) · [InkUI 组件库](#inkui-墨水屏组件库) · [开始使用](#开始使用) · [技术文档](docs/README.md)
 
 </div>
 
-## 不只是换一张壁纸
+---
 
-InkNest 是面向已越狱 Kindle 的开源应用工作台，将日历、系统信息、照片锁屏、本地书架和离线象棋带到墨水屏上。
+## 为什么是墨巢（InkNest）
 
-项目基于 Kindle 原有系统构建，沿用原生阅读器、锁屏和休眠机制，无需替换系统固件。手机和电脑可以通过局域网浏览器推送照片与书籍，无需云账号。
+电子墨水屏拥有极佳的静态阅读舒适度与超长待机体验，但原生系统封闭的功能边界往往让旧款 Kindle 沦为抽屉里的吃灰设备。
 
-## 功能
+**InkNest（墨巢）** 是面向已越狱 Kindle 构建的开源原生应用工作台与研发套件。它**直接运行于 Kindle 原生固件与 Java Booklet 框架之上**，无需刷入第三方系统，完整保留原生阅读器排版、磁吸合盖锁屏与超低功耗休眠机制，同时赋予设备桌面常显日历、局域网无线传图传书、离线博弈对局、间隔记忆背词以及功能完备的 **墨水屏原生 AI Agent**。
 
-| 功能 | 说明 |
+---
+
+## 核心模块
+
+| 模块 | 功能亮点 |
 |---|---|
-| 🗓 万年历主页 | 月历、日期、星期、农历与生肖 |
-| 📊 系统状态面板 | CPU、负载、内存、电量、运行时长、存储和网络信息 |
-| 🧩 墨巢应用 | 统一应用入口，支持通过目录配置安装扩展应用 |
-| 🖼 手机照片锁屏 | 浏览器上传、裁剪和灰度处理，将照片设为原生锁屏图 |
-| 📚 我的书架 | 书籍推送、原生阅读、图书详情、显示名重命名，以及正文和阅读记录删除 |
-| ♟ 中国象棋 | 同机双人、离线AI三档、合法落点、悔棋和自动续局；[使用与验收](docs/21-墨巢象棋.md) |
-| 📖 AI单词学习器 | 每日单词、生词本、间隔复习、随机学习与查词；整合Ceelog/威威的7954词离线GPT-4解析（CC BY-SA 4.0）；[使用与验收](docs/22-AI单词学习器.md) |
-| 📱 浏览器推送 | 同一 WiFi 下通过手机或电脑操作，无需安装客户端 |
-| 🔐 SSH 配置 | 管理开关，查看连接地址、端口、监听状态与日志 |
-| 🛟 开发与恢复工具 | 提供备份、模块构建、部署、抓屏与应急恢复工具 |
+| 🤖 **[墨巢 AI (InkNest AI)](https://github.com/HelloTianxu/inknest-ai)** | 独立演进的旗舰墨水屏 AI Agent：支持 OpenAI / Responses / Claude / Gemini 四大流式协议、圆角气泡与 CommonMark/GFM 分页排版、思考自动折叠、对话分支/重写/回滚、MCP 工具链、长期记忆与手机 Web 协同配网 |
+| 🗓 **万年历与监控主页** | 公历/农历/干支/生肖月历视图，同屏展示 CPU、负载、可用内存、电量、运行时长、存储余量与局域网地址 |
+| 🧩 **墨巢应用中心** | 统一紧凑分页启动器，通过极简目录配置（`/mnt/us/apps/<id>/app.conf`）即可扩展自定义应用 |
+| 🖼 **手机照片锁屏** | 同一 WiFi 下手机浏览器选图、裁剪与 16 阶灰度优化，一键设为 Kindle 原生休眠锁屏壁纸 |
+| 📚 **我的书架** | 局域网无线推送高达 `256 MiB` 书籍（TXT / MOBI / AZW3 / PDF），无缝调用原生阅读器并注入顶部「返回书架」快捷动作 |
+| ♟ **中国象棋** | 专为黑白屏设计的双圈/实心高对比棋盘，支持同机双人对弈与三档离线 Alpha-Beta 搜索 AI，内置悔棋、翻转与自动续局 |
+| 📖 **AI 单词学习器** | 每日定量计划、艾宾浩斯式间隔复习、A–Z 滑块生词本；整合 7,954 词离线解析词库并支持在线流式 AI 助记扩展 |
+| 🎨 **InkUI 界面微内核** | 全项目共享的 300 DPI 物理像素确定性 UI 组件库（`com.slisea.inkui`），彻底解决精简版 Swing 排版失真与软键盘遮挡难题 |
+| 🛟 **防砖守护与研发工具** | 提供只读分区安全挂载、原子部署、`/dev/fb0` 原始帧抓屏解码及多通道应急恢复工具链 |
+
+---
+
+## 墨巢 AI · 墨水屏原生 AI Agent
+
+> **独立仓库**：**[github.com/HelloTianxu/inknest-ai](https://github.com/HelloTianxu/inknest-ai)**（同时作为子模块集成于本仓库 `inknest-ai/` 目录）
+
+针对电子墨水屏刷新率与嵌入式 `45 MiB` 内存边界深度定制，**墨巢 AI（InkNest AI）** 让 Kindle 成为一台安静、专注、无通知干扰的随身 AI 思考终端：
+
+- **流式推理与书刊级分页**：支持四大主流大模型原生 SSE 流式输出；推理阶段自动展开思考卡片，正文输出时自动折叠为摘要条；支持标题、列表、代码块与自适应多列表格的定高无滚动条翻页阅读。
+- **灵活的多轮对话演进**：每轮消息均内嵌柔和圆角操作胶囊，支持**提问重写重发**、**多分支重新生成**（`‹` / `›` 自由切换不同回复）、**历史轮次精准回滚**与单轮撤回。
+- **上半屏无遮挡输入与手机配网**：提问与重写编辑器严格驻留于屏幕上半区（`y ≤ 520 px`），原生中文软键盘弹出时零遮挡；复杂的 API Key、系统提示词、角色卡与 MCP 服务配置均可通过局域网手机网页一键完成。
+
+| 会话中心与多维筛选 | 圆角气泡、折叠思考与多分支切换 |
+| :---: | :---: |
+| ![墨巢 AI 会话中心](docs/assets/showcase/agent-hub.png) | ![墨巢 AI 多轮对话](docs/assets/showcase/agent-chat.png) |
+
+| SSE 实时流式推理输出 | 上半屏提问重写与中文输入法协同 |
+| :---: | :---: |
+| ![墨巢 AI 流式生成](docs/assets/showcase/agent-streaming.png) | ![墨巢 AI 上半屏输入](docs/assets/showcase/agent-composer.png) |
+
+完整的协议支持矩阵、MCP 工具接入、长期记忆配置及独立构建部署流程请参阅 **[InkNest AI 项目主页](https://github.com/HelloTianxu/inknest-ai)**。
+
+---
 
 ## 界面预览
 
-以下均为 **2026-11-29 在 Kindle Paperwhite 3 上重新截取的实机原始画面**，不是设计稿或桌面模拟。保留完整屏幕与内网 IP，未对内容做遮盖；点击图片可查看原尺寸。
+以下为墨巢内置工作台与应用套件在 Kindle Paperwhite 3（`1072 × 1448`，300 DPI）上的实机运行画面：
 
-| 万年历与系统运行状态 | 墨巢应用 |
-|---|---|
-| ![万年历与系统运行状态](docs/assets/showcase/home.png) | ![紧凑应用列表](docs/assets/showcase/apps.png) |
+| 万年历与系统监控主页 | 墨巢应用中心 |
+| :---: | :---: |
+| ![万年历与系统状态](docs/assets/showcase/home.png) | ![墨巢应用列表](docs/assets/showcase/apps.png) |
 
-| 我的书架 | 中国象棋 |
-|---|---|
-| ![我的书架与原生阅读入口](docs/assets/showcase/reader.png) | ![中国象棋实机对局](docs/assets/showcase/chess.png) |
+| 我的书架与原生阅读联动 | 中国象棋黑白高对比棋盘 |
+| :---: | :---: |
+| ![我的书架](docs/assets/showcase/reader.png) | ![中国象棋对局](docs/assets/showcase/chess.png) |
 
-| AI单词学习器 | 锁屏配置 |
-|---|---|
-| ![单词学习器拼图首页](docs/assets/showcase/words.png) | ![照片锁屏配置](docs/assets/showcase/lockscreen.png) |
+| AI 单词学习器首页 | 手机照片锁屏配置 |
+| :---: | :---: |
+| ![AI 单词学习器](docs/assets/showcase/words.png) | ![照片锁屏配置](docs/assets/showcase/lockscreen.png) |
 
-截图中的书架、棋局及学习统计为拍摄时的实际状态，不是示例预置内容。锁屏图展示的是配置页，不是休眠锁屏画面。
+---
 
-## 手机照片 → Kindle锁屏
+## 应用指南
 
-1. Kindle 打开 **应用 → 锁屏配置 → 开启照片接收**。
-2. 手机与 Kindle 连接同一 WiFi，浏览器访问设备显示的地址。
-3. 输入配对码，选择照片，调整「铺满裁剪」或「完整显示」。
-4. 推送后，在 Kindle 上点击 **刷新照片 → 设为锁屏**。
+### 手机照片 → Kindle 锁屏
+1. 在 Kindle 打开 **墨巢应用 → 锁屏配置 → 开启照片接收**。
+2. 手机连接同一 WiFi，用浏览器访问屏幕显示的地址并输入 8 位随机配对码。
+3. 选择照片，调整「铺满裁剪」或「完整显示」后推送（浏览器端自动完成 `1072 × 1448` 缩放与灰度转换）。
+4. 在 Kindle 点击 **刷新照片 → 设为锁屏**，合盖或按电源键即可呈现自定义锁屏画面。  
+详见 [锁屏配置与照片推送说明](docs/19-锁屏配置与照片推送.md)。
 
-照片在浏览器中完成缩放和灰度处理，再直接传送到设备。接收窗口限时开放，离开应用后关闭；上传时请保持 Kindle 唤醒并连接 WiFi。
+### 我的书架（无线传书与原生阅读闭环）
+1. 打开 **墨巢应用 → 我的书架 → 开启小说接收**，在同一 WiFi 下用手机或电脑浏览器输入配对码上传 TXT / MOBI / AZW / AZW3 / PDF 书籍（TXT 自动识别 UTF-8 与 GB18030 编码并流式落盘）。
+2. 点击 **阅读** 直接调起 Kindle 原生阅读器享受完整排版；轻点阅读页顶部唤出工具栏，点击 **返回书架** 即可一键回到墨巢书架。
+3. 点击每本书旁的 **管理**，支持修改书架显示名，或连同 `.sdr` 阅读记录一并清理。  
+详见 [我的书架与推送架构说明](docs/20-小说书架与推送.md)。
 
-[照片锁屏使用说明](docs/19-锁屏配置与照片推送.md)
+### 中国象棋
+- 支持 **同机双人对弈** 与 **完全离线人机对弈**（入门 / 标准 / 进阶三档搜索深度，可选执红或执黑）。
+- 针对电子墨水屏优化视觉反馈：红方双圈白子、黑方实心黑子，四角标指示选中与可吃目标，上一手仅加粗起始点至落点间的直线网格，清爽无残影。
+- 每次落子、悔棋或退出均在后台原子保存进度，重开应用自动续局。  
+详见 [中国象棋设计说明](docs/21-墨巢象棋.md)。
 
-## 我的书架
+### AI 单词学习器
+- **四大核心模式**：每日定量新词、到期优先复习、支持右侧 A–Z 滑动快速索引的 10 词定高生词本、随机抽查学习。
+- **按需索引离线词库**：整合 Ceelog / 威威的 `DictionaryByGPT4`（7,954 词条，CC BY-SA 4.0），索引常驻而正文按需随机读取，内存占用极低。
+- **可选在线 AI 助记**：配置自有 OpenAI 兼容接口后，可针对任意生词流式生成深度词源与场景助记，并一键保存至本地离线词库。  
+详见 [AI 单词学习器说明](docs/22-AI单词学习器.md)。
 
-1. Kindle 打开 **应用 → 我的书架 → 开启小说接收**。
-2. 在同一 WiFi 下，用浏览器访问设备显示的地址并输入配对码。
-3. 选择本地书籍上传，或使用有权下载的文件直链。
-4. 在 Kindle 上点击 **刷新书架 → 阅读**，使用原生阅读器；退出时点击 **返回书架**。
+---
 
-通过每本书旁的「管理」入口，可以查看详情、修改书架显示名或删除图书。重命名不会移动正文文件；删除时默认同时清理对应阅读记录，也可选择保留。
+## InkUI 墨水屏组件库
 
-支持的格式、上传限额、编码要求及直链下载限制见[我的书架使用说明](docs/20-小说书架与推送.md)。EPUB 需先转换为支持的格式；加密书籍仍受原生阅读器与授权限制。
+本项目提炼并开源了面向 Kindle `agui.jar` 的轻量确定性 UI 组件包 **`com.slisea.inkui`**（位于 `sdk/src/com/slisea/inkui/`，MIT 许可）：
 
-## 中国象棋
+- **物理像素坐标系**：所有尺寸、间距与圆角半径统一采用 300 DPI 物理像素，仅在字体构造阶段自动换算点值，兼顾桌面预览与真机像素级一致。
+- **核心原语**：`InkScaffold`（三段式骨架与页内浮层栈）、`InkMarkdownView`（CommonMark AST 分页排版与圆角气泡渲染）、`InkPageList`（零滚动条自动切页列表）、`InkTopComposer`（上半屏防键盘遮挡输入器）、`InkButton` / `InkIconButton` / `InkSegBar`。  
+详见 [InkUI 墨水屏界面规范](docs/25-InkUI墨水屏界面规范.md)。
 
-1. Kindle 打开 **应用 → 中国象棋 → 新局**。
-2. 选择 **双人对弈**（同机轮流落子），或 **人机对弈**（完全离线）。
-3. 人机模式可选择执红 / 执黑，以及入门、标准、进阶三档难度。
-4. 点选棋子，再点合法落点；支持悔棋、翻转和自动续局。
-
-界面为黑白墨水屏设计：红方双圈白子、黑方实心黑子，选中使用不遮字的四角标。上一手仅加粗直走方向上的网格线，不画方框或十字。
-
-当前界面见上方[实机预览](#界面预览)，支持恢复已有对局与翻转棋盘。
-
-规则、AI与界面/存档共 **365项本地测试断言通过**。用户已确认人机基本可用及选子斜线修复，最新实机截图确认棋局恢复和简化走线；双人全流程、AI执黑及长期休眠仍需单独验收。采用休闲和棋规则，不宣称专业竞赛棋力或完整长将长捉裁决。
-
-[象棋使用说明、规则边界与验收矩阵](docs/21-墨巢象棋.md)
-
-## AI单词学习器
-
-- **每日单词 / 积极复习 / 我的生词本 / 随机学习**：每日计划固定、反馈安排复习，生词本每页10词并支持A–Z点按和滑动定位。
-- **离线词库**：整合 Ceelog / 威威的 DictionaryByGPT4，7954个可查词条，保留原始解析内容；按需读取，不把整本词库载入内存。
-- **阅读排版**：标题、重点、列表分层显示；正文左右触摸翻页，换词按钮独立，减少误触。
-- **AI增强助记**：配置自己的OpenAI兼容API，获取模型列表后选择模型；支持思考字段与正文流式显示。满意后手动保存正文，关联该词并可离线阅读，已保存按钮反色提示；重新生成不会自动覆盖旧释义。
-
-离线学习不需要账号。在线增强仅在用户主动调用时访问所配置服务，可能产生服务商费用。AI解析和助记可能有误，不是权威词典；上游词库采用 **CC BY-SA 4.0**，提示词参考项目采用MIT，署名与许可见[使用说明](docs/22-AI单词学习器.md)。
+---
 
 ## 开始使用
 
-### 设备与环境
+### 1. 硬件与开发环境
+- **验证基线**：已越狱并具备 root SSH 访问权限的 **Kindle Paperwhite 3（固件 `5.16.2.1.1`）**。
+- **本地工具链**：JDK 17+（编译目标 Java 8）、Python 3.9+。
+- **框架依赖准备**：从本人持有的 Kindle 提取只读框架 jar（如 `kaf.jar`、`agui.jar` 等）放入本地忽略目录 `sdk/lib/`，仓库不分发任何专有固件文件。
 
-- **支持基线：Kindle Paperwhite 3（2015），固件 5.16.2.1.1**。
-- 设备需已越狱，并具备 root 和 SSH 访问能力；本项目不提供自动越狱。
-- 其他型号和固件尚未验证，部署前请确认兼容性。
-- 开发环境使用 JDK 17，编译目标为 Java 8；象棋构建优先用本地设备 AGUI 校验精简图形 API，避免桌面能编译但设备缺接口。构建脚本默认使用 macOS/Homebrew 路径，其他环境需调整工具路径。
-
-### 构建与部署
-
-构建所需的 Kindle 框架 jar 应从自己拥有的设备准备到 `sdk/lib/`，仓库不分发亚马逊固件或框架二进制。请优先复用本地依赖。
+### 2. 克隆仓库（含墨巢 AI 子模块）
 
 ```sh
-# 组件测试
+git clone --recurse-submodules https://github.com/HelloTianxu/inknest.git
+cd inknest
+```
+
+### 3. 运行测试、构建与部署
+
+```sh
+# 运行各模块离线单元测试
+sh tests/test_inkui.sh
+sh tests/test_home.sh
 sh tests/test_lockscreen.sh
 sh tests/test_reader.sh
 sh tests/test_chess.sh
 sh tests/test_chess_ui.sh
 
-# 构建应用（需先准备本地框架依赖）
+# 构建各 Booklet 模块（需先在 sdk/lib/ 准备设备框架签名 jar）
+sh sdk/build-inkui.sh
+sh sdk/build-home.sh
 sh sdk/build-lockscreen.sh
 sh sdk/build-reader.sh
 sh sdk/build-chess.sh
+sh sdk/build-words.sh
 
-# 配置自己的设备连接参数
-export KINDLE_HOST=<kindle-ip>
+# 部署设备连接参数示例
+export KINDLE_HOST=<your-kindle-ip>
 export KINDLE_PORT=2222
-export KINDLE_KEY=$HOME/.ssh/your-kindle-key
+export KINDLE_KEY=~/.ssh/your_kindle_key
 ```
 
-项目采用源码构建、按模块部署的方式。部署前请备份设备，并阅读[设备基线](docs/01-设备与固件基线.md)、[恢复指南](docs/03-恢复通道与防砖.md)和[booklet 开发指南](docs/06-UI框架与booklet开发.md)。不要在未确认兼容性的设备上直接执行全量恢复脚本。
+部署前请先执行 `./scripts/backup.sh` 备份设备关键配置，并阅读 [设备与固件基线](docs/01-设备与固件基线.md)、[恢复通道与防砖指南](docs/03-恢复通道与防砖.md) 及 [Booklet 开发与热重载指南](docs/06-UI框架与booklet开发.md)。若需构建与部署 **墨巢 AI**，请进入 `inknest-ai/` 子模块目录执行 `./scripts/deploy.sh --reload`。
 
-当前应用仍通过原生 booklet 加载：修改已加载 Java 类需要重载界面框架（通常60–90秒），**不是整机重启**。公共 UI SDK 与可热换应用宿主目前属于规划，尚未实现；仅抽公共组件并不会自动获得免重载能力。
+---
 
-## 开发扩展应用
+## 扩展自定义应用
 
-在设备的应用目录中添加配置，即可创建入口：
-
-```text
-/mnt/us/apps/my-app/
-├── app.conf
-└── run.sh
-```
+只需在设备 `/mnt/us/apps/<app-id>/` 下创建 `app.conf`，即可在「墨巢应用」中自动注册启动入口：
 
 ```ini
 NAME=我的墨水屏应用
-DESC=一句话说明它能做什么
-EXEC=sh /mnt/us/apps/my-app/run.sh
+DESC=简短描述应用核心用途
+EXEC=lipc-set-prop com.lab126.appmgrd start app://com.example.myapp
 ```
 
-应用页再次进入时会扫描目录。`EXEC` 是本地命令，不是沙箱，请只安装可信代码。图形应用可基于 Java booklet 和现有框架接口开发。
+详细规范见 [应用页与程序安装协议](docs/18-应用页与程序安装.md)。
 
-[应用安装格式](docs/18-应用页与程序安装.md) · [UI 开发](docs/06-UI框架与booklet开发.md) · [导航与 chrome](docs/08-chrome与导航控制.md)
+---
 
 ## 项目结构
 
 ```text
-sdk/src/com/slisea/    Java 应用源码
-sdk/resources/        浏览器页面等资源
-sdk/                  构建、部署与抓屏工具
-device/               设备脚本、应用入口和注册补丁
-scripts/              备份、恢复与发布工具
-tests/                组件测试
-docs/                 使用说明与开发文档
-legacy/               旧版实现归档
+inknest/
+├── inknest-ai/              # 墨巢 AI 独立子模块 (https://github.com/HelloTianxu/inknest-ai)
+├── sdk/
+│   ├── src/com/slisea/      # 内置 Booklet 源码与共享 UI 组件库 (inkui / home / apps / reader / chess / words / lockscreen)
+│   ├── resources/           # 手机无线传图与传书前端页面资源
+│   └── build-*.sh           # 各模块离线构建、部署与抓屏脚本
+├── device/                  # 设备启动守护、防砖恢复脚本、appreg 注册补丁与应用入口配置
+├── scripts/                 # 备份、恢复与公开仓库白名单导出工具
+├── tests/                   # 离线单元与界面几何回归测试套件
+├── third_party/             # 第三方开源组件与词库转换工具及许可声明
+└── docs/                    # Kindle 系统逆向笔记、UI 规范与模块架构文档全集
 ```
 
-## 路线图与贡献
+---
 
-- [ ] 公共墨水屏 UI SDK：布局、绘图兼容、导航与生命周期
-- [ ] 可热换应用宿主的实机可行性验证（不承诺所有变更免重载）
-- [ ] 服务器监控与更多信息面板
-- [ ] 天气、待办和阅读摘录
-- [ ] 照片预览与相册管理
-- [ ] 应用安装、升级与统一设置
-- [ ] 跨平台构建和模块化安装工具
-- [ ] 更多设备适配与性能优化
+## 路线图
 
-欢迎提交 Issue、分享使用场景或贡献代码。开发前请阅读[开发文档](docs/README.md)与[设计原则](docs/17-设计原则.md)。
+- [x] 共享电子墨水屏确定性 UI 组件库（`com.slisea.inkui`）
+- [x] 旗舰墨水屏原生 AI Agent 客户端（[InkNest AI · 墨巢 AI](https://github.com/HelloTianxu/inknest-ai)）
+- [ ] 天气预报、待办清单与阅读摘录看板
+- [ ] 本地相册管理与多图轮播锁屏
+- [ ] 图形化模块安装、升级与统一偏好中心
+- [ ] 更多 Kindle 机型与高版本固件适配
 
-## 安全与许可
+欢迎提交 Issue、PR 或分享你的墨水屏改造方案。参与开发前建议先阅读 [研发总纲](docs/00-研发总纲与开发流程.md) 与 [技术文档中心](docs/README.md)。
 
-- 系统修改与部署存在风险，请保留备份及可用的恢复通道。
-- 照片和书籍传输使用明文 HTTP，仅适用于可信局域网。不要将上传或 SSH 端口暴露到公网。
-- 「删除正文及阅读记录」不等于闪存安全擦除，也不清除系统索引、备份或云端副本。
-- 请勿提交密钥、设备数据库或私人内容。发布范围与第三方材料说明见 [PUBLICATION.md](PUBLICATION.md)。
+---
 
-InkNest 原创代码与文档采用 [MIT License](LICENSE)。Amazon、Kindle 及其他商标属于各自权利人；本项目与 Amazon 无隶属关系或官方背书。第三方组件遵循各自许可证。
+## 安全提示与开源许可
+
+- 修改嵌入式系统分区存在一定风险，操作前请务必备份设备并确认应急恢复通道可用。
+- 局域网照片与书籍推送采用 HTTP 协议，请仅在可信局域网内按需开启，切勿将设备服务暴露至公网。
+- **InkNest（墨巢）** 主工程原创源码与文档采用 **[MIT License](LICENSE)** 开源；子模块 **[InkNest AI](https://github.com/HelloTianxu/inknest-ai)** 采用 **AGPL-3.0-only** 许可证；第三方词库与依赖遵循各自原始许可证（详见 [PUBLICATION.md](PUBLICATION.md)）。
+- Amazon、Kindle 及相关标识为 Amazon.com, Inc. 或其关联公司的商标，本项目与 Amazon 无任何官方关联。

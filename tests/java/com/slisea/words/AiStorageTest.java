@@ -24,6 +24,7 @@ public final class AiStorageTest {
     public static void main(String[] args) throws Exception {
         Path root = new File(args[0]).getCanonicalFile().toPath();
         settings(root);
+        reasoningSettings(root);
         enhancements(root);
         symlinks(root);
         concurrency(root);
@@ -104,6 +105,52 @@ public final class AiStorageTest {
         settings.save(unrelated.resolve("new/private/ai.properties").toFile());
         check(Files.getPosixFilePermissions(unrelated).equals(PosixFilePermissions.fromString("rwxr-xr-x")), "save does not chmod unrelated ancestors");
         io(new Action() { public void run() throws Exception { settings.save(new File("/mnt/us/ai.properties")); } });
+    }
+
+    private static void reasoningSettings(Path root) throws Exception {
+        final File file=root.resolve("reasoning-settings/ai.properties").toFile();
+        check("default".equals(AiSettings.load(file).reasoningEffort),"missing config defaults effort");
+        final AiSettings legacy=new AiSettings("https://host/v1",SECRET,"model");
+        check("default".equals(legacy.reasoningEffort),"three argument constructor defaults effort");
+        legacy.save(file);
+        final byte[] old=Files.readAllBytes(file.toPath());
+        check(properties(old).size()==5&&!properties(old).containsKey("reasoningEffort"),"legacy config remains exactly five fields");
+        check("default".equals(AiSettings.load(file).reasoningEffort),"five-field config loads with default effort");
+        for(String effort:new String[]{"low","medium","high","xhigh","max","default"}) {
+            AiSettings next=new AiSettings(legacy.baseUrl,SECRET,legacy.model,effort);
+            next.save(file);AiSettings loaded=AiSettings.load(file);Properties p=properties(Files.readAllBytes(file.toPath()));
+            check(loaded.reasoningEffort.equals(effort)&&loaded.apiKey.equals(SECRET)&&loaded.model.equals(legacy.model),"reasoning effort and original settings roundtrip");
+            check(p.size()==("default".equals(effort)?5:6),"only non-default effort adds sixth field");
+            check("default".equals(effort)?!p.containsKey("reasoningEffort"):effort.equals(p.getProperty("reasoningEffort")),"stored effort canonical field");
+            check(Files.getPosixFilePermissions(file.toPath()).equals(PosixFilePermissions.fromString("rw-------")),"effort file stays private");
+        }
+        // A manually written explicit default is valid, but a subsequent save omits it.
+        Properties explicit=properties(old);explicit.setProperty("reasoningEffort","default");Files.write(file.toPath(),bytes(explicit));
+        AiSettings.load(file).save(file);check(properties(Files.readAllBytes(file.toPath())).size()==5,"explicit default canonicalizes to legacy shape");
+        for(final String effort:new String[]{null,"","auto","none","HIGH"," high","high ","low\n","\ud800",SECRET})
+            invalid(new Action(){public void run(){new AiSettings("https://host",SECRET,"model",effort);}});
+        for(String effort:new String[]{"","auto","none","HIGH"," high","high ","low\n","\ud800",SECRET}) {
+            Properties invalid=properties(old);invalid.setProperty("reasoningEffort",effort);Files.write(file.toPath(),bytes(invalid));
+            byte[] bad=Files.readAllBytes(file.toPath());
+            io(new Action(){public void run()throws Exception{AiSettings.load(file);}});
+            io(new Action(){public void run()throws Exception{legacy.save(file);}});
+            check(Arrays.equals(bad,Files.readAllBytes(file.toPath())),"invalid effort config preserved on load and save");
+        }
+        for(int variant=0;variant<4;variant++) {
+            Properties invalid=properties(old);
+            if(variant==0)invalid.setProperty("unknown",SECRET); // Six properties must not mean arbitrary sixth key.
+            if(variant==1){invalid.remove("model");invalid.setProperty("reasoningEffort","high");} // Five properties with missing required field.
+            if(variant==2){invalid.setProperty("reasoningEffort","low");invalid.setProperty("unknown",SECRET);}
+            if(variant==3){invalid.remove("apiKey");invalid.setProperty("unknown",SECRET);invalid.setProperty("reasoningEffort","medium");}
+            Files.write(file.toPath(),bytes(invalid));byte[] bad=Files.readAllBytes(file.toPath());
+            io(new Action(){public void run()throws Exception{AiSettings.load(file);}});
+            io(new Action(){public void run()throws Exception{legacy.save(file);}});
+            check(Arrays.equals(bad,Files.readAllBytes(file.toPath())),"unknown or missing field preserved");
+        }
+        Files.write(file.toPath(),(new String(old,StandardCharsets.ISO_8859_1)+"\nreasoningEffort=low\nreasoningEffort=high\n").getBytes(StandardCharsets.ISO_8859_1));
+        io(new Action(){public void run()throws Exception{AiSettings.load(file);}});
+        Files.write(file.toPath(),old);
+        check("default".equals(AiSettings.load(file).reasoningEffort),"old format still readable after rejected variants");
     }
 
     private static void enhancements(Path root) throws Exception {

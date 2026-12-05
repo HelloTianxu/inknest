@@ -1,36 +1,27 @@
-# 开源发布范围与本地开发资料
+# 开源发布范围与许可证说明
 
-InkNest 的公开仓库从本地开发仓库白名单导出，使用新的Git历史。原开发仓库及其恢复资料保留在本地，不删除、不强制改写历史。
+InkNest（墨巢）公开仓库通过 [scripts/export_public.py](scripts/export_public.py) 按白名单规则构建导出，确保源码树结构清晰、许可证边界明确且不包含任何设备私有凭据或专有二进制文件。
 
-## 公开
+## 1. 模块许可证边界
 
-- 自制Java booklet、手机页面、测试与构建工具。
-- 自制设备守护/应急脚本、应用入口、注册补丁。
-- 经脱敏的开发手册、历史研究记录和界面图。`docs/assets/showcase/` 为用户明确授权公开的原始实机截图，保留内网IP及可见界面内容，不做遮盖；不含AK设置页。
-- 第三方项目的名称与来源信息，不以此推断获得全部二进制再分发权。
+| 模块 / 目录 | 许可证 | 说明 |
+|---|---|---|
+| `sdk/src/com/slisea/*`（含共享 UI 组件库 `inkui/`）、`device/`、`docs/`、`tests/` | **MIT License** | InkNest 原创系统底座、各内置 Booklet 应用与文档 |
+| `inknest-ai/`（Git Submodule → [HelloTianxu/inknest-ai](https://github.com/HelloTianxu/inknest-ai)） | **AGPL-3.0-only** | 独立演进的旗舰墨水屏 AI Agent 项目 **墨巢 AI（InkNest AI）**，通过标准 Git Submodule 方式关联引用，保持 MIT 主仓库与 AGPL-3.0 子项目的清晰隔离 |
+| `third_party/DictionaryByGPT4/` 及生成的离线词库内容 | **CC BY-SA 4.0** | AI 单词学习器词条源自 Ceelog / 威威的 DictionaryByGPT4。仓库包含离线转换脚本与 `NOTICE.md` 署名声明；分发生成的词库文件时须保留署名与相同方式共享条款 |
+| `third_party/commonmark-java/`、`third_party/jsoup/`、`third_party/ljg-skill-explain-words/` | **BSD-2-Clause / MIT** | 随源码树保留原始版权声明与许可证文件 |
 
-## 仅本地保留
+## 2. 本地环境准备（不随仓库分发）
 
-- SSH私钥/公钥、主机密钥、照片、备份数据库、日志与诊断快照。
-- 亚马逊框架jar、完整settings.jar、官方固件、patchedUks与第三方压缩包/二进制。停更不等于开放许可。
-- 原生upstart配置全文：公开版不携带appmgrd.conf/kppmainapp.conf的固件副本，文档说明必须保留设备原生KPPMainApp，不覆盖它。
-- Amazon命名空间的HelpDisplayController替换实现：待权属和分发边界澄清，暂不随公开源码发布；因此公开版不承诺自动替换原生帮助入口。
-- 动态webui/page.html：属于设备现场快照，不是通用源码。
+- **设备私有凭据**：SSH 密钥、API Key、设备序列号、私人照片、阅读记录与本地备份快照均通过 `.gitignore` 排除，仅保存在开发者本机。
+- **平台编译签名库**：编译所需的 Kindle 框架类库（`sdk/lib/*.jar`）由设备所有者从本人持有的 Kindle 提取至本地目录供交叉编译使用，仓库不分发任何 Amazon 固件或专有框架二进制文件。
 
-## 安全注意
+## 3. 局域网服务安全建议
 
-旧SSH Web UI属于遗留实验：8080端口的handler允许无认证更改SSH开关，并含宽松CORS。**不要在不可信网络或公网启用它**。新照片页面8081有独立配对验证，但仍是明文HTTP；不要将其描述为端到端加密。
+- 照片推送（`8081` 端口）、书架推送（`8082` 端口）及墨巢 AI 局域网配网台虽内置随机配对码或访问令牌校验，但底层采用局域网 HTTP 传输，请仅在受信任的家庭或个人 WiFi 环境中使用，切勿将设备端口映射至公网。
 
-SSH脚本原本为作者设备准备，公开导出应要求设置自己的KINDLE_HOST/KINDLE_KEY，并采用主机密钥校验。密钥永远不打包。
+## 4. 白名单导出命令
 
-历法数据表源文件说明参考通行公开实现，但未记录完整来源链；不要把本项目许可证解释为授予第三方材料额外权利。后续应补齐来源/许可与独立日期测试。
-
-## DictionaryByGPT4 词库许可
-
-AI单词学习器使用 Ceelog / 威威的 DictionaryByGPT4 内容，适用 **CC BY-SA 4.0**，不是本项目原创MIT内容。原始下载缓存和生成包留在本地；公开源码含离线转换器及 `third_party/DictionaryByGPT4/` 的全文许可、署名和哈希manifest。分发生成词库或含词库正文的展示图须保留来源、CC许可、改动说明及相同方式共享要求；不能去掉署名改标MIT。具体见 [词库声明](third_party/DictionaryByGPT4/NOTICE.md)。
-
-## 可重复发布
-
-`python3 scripts/export_public.py --out <全新目录>` 只读取Git跟踪的白名单源码，排除上述内容，脱敏设备标识/本地路径，清理截图中的地址/日志，并生成公开gitignore。输出目录必须不存在，避免覆盖其他工作。
-
-本地验证依赖从已有设备/缓存准备，不联网重新下载；它们不随公开仓库推送。
+```sh
+python3 scripts/export_public.py --out <目标导出目录>
+```

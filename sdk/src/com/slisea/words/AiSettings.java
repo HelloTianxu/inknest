@@ -32,10 +32,20 @@ public final class AiSettings {
     public final String baseUrl;
     public final String apiKey;
     public final String model;
+    /** Optional standard chat hint; support depends on the selected model/provider. */
+    public final String reasoningEffort;
     private static final int MAX_BYTES = 16 * 1024;
     private static final String MAGIC = "slisea.words.ai-settings";
 
     public AiSettings(String baseUrl, String apiKey, String model) {
+        this(baseUrl, apiKey, model, "default");
+    }
+
+    public AiSettings(String baseUrl, String apiKey, String model, String effort) {
+        if (!("default".equals(effort) || "low".equals(effort)
+                || "medium".equals(effort) || "high".equals(effort) || "xhigh".equals(effort) || "max".equals(effort)))
+            throw new IllegalArgumentException("Invalid AI reasoning effort");
+        this.reasoningEffort = effort;
         if (baseUrl == null || apiKey == null || model == null)
             throw new IllegalArgumentException("AI settings fields must not be null");
         Storage.text(baseUrl, 2048, "Invalid AI endpoint");
@@ -97,6 +107,7 @@ public final class AiSettings {
             p.setProperty("baseUrl", baseUrl);
             p.setProperty("apiKey", apiKey);
             p.setProperty("model", model);
+            if (!"default".equals(reasoningEffort)) p.setProperty("reasoningEffort", reasoningEffort);
             byte[] next = Storage.encode(p, MAX_BYTES);
             byte[] previous = Storage.read(path, MAX_BYTES);
             if (previous != null) decode(previous); // Foreign/corrupt files are never replaced.
@@ -115,12 +126,16 @@ public final class AiSettings {
 
     private static AiSettings decode(byte[] bytes) throws IOException {
         try {
-            Properties p = Storage.properties(bytes, 5);
-            if (p.size() != 5 || !MAGIC.equals(p.getProperty("magic"))
+            Properties p = Storage.properties(bytes, 6);
+            if ((p.size() != 5 && p.size() != 6) || !MAGIC.equals(p.getProperty("magic"))
                     || !"1".equals(p.getProperty("version")))
                 throw new IllegalArgumentException();
+            for (String name : p.stringPropertyNames())
+                if (!("magic".equals(name) || "version".equals(name) || "baseUrl".equals(name)
+                        || "apiKey".equals(name) || "model".equals(name) || "reasoningEffort".equals(name)))
+                    throw new IllegalArgumentException();
             return new AiSettings(p.getProperty("baseUrl"), p.getProperty("apiKey"),
-                    p.getProperty("model"));
+                    p.getProperty("model"), p.getProperty("reasoningEffort", "default"));
         } catch (IllegalArgumentException invalid) {
             throw new IOException("Invalid AI settings; original file preserved");
         }

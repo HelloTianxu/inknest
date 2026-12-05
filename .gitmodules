@@ -1,0 +1,3 @@
+[submodule "inknest-ai"]
+	path = inknest-ai
+	url = https://github.com/HelloTianxu/inknest-ai.git

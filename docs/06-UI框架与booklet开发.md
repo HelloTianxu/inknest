@@ -157,76 +157,46 @@ ssh root@kindle 'lipc-set-prop com.lab126.appmgrd start app://com.example.hello'
 
 启动失败先读日志和URI，不用重启试运气。截图残留可能是未完成渲染/旧错误框；源码已改、jar已写、MD5一致、类已重载、用户链路成功是五个不同阶段。
 
-#### 6.2.6.1 热更新（关键）
+#### 6.2.6.1 热更新与秒级离屏预览（关键）
 
-booklet 的 class 由框架的 `cvm`（`/usr/java/bin/cvm`，framework 的子进程）加载。实测结论：
+booklet 的 class 由框架的 `cvm`（实测参数：`/usr/java/bin/cvm -Xmx45m -Xms45m -XX:MaxNewSize=4m -Xss100k -XX:ReservedCodeCacheSize=3m`，即 **45 MiB 堆、100 KB 线程栈**）加载。实测结论：
 
-| 操作 | 是否重新读 jar | 耗时 |
+| 操作 | 是否重新读 jar | 耗时与行为 |
 |---|---|---|
-| `appmgrd start app://...`（已运行） | ❌ 只重建实例，class 仍是旧的 | 1 秒 |
-| `appmgrd stop` + `start` | ❌ 同上 | 13 秒 |
-| `killall cvm`（框架随之重启） | ✅ 完整重载 | **约 60 秒** |
-| 整机 `reboot` | ✅ | 约 150 秒 |
+| `appmgrd start app://...`（已运行） | ❌ 只重建实例，class 仍是旧的 | 约 1 秒 |
+| `initctl restart appmgrd` | ❌ 仅刷新 `appreg.db` 注册缓存，不重载已加载 Java 类 | 约 5–13 秒 |
+| **`killall cvm` + 显式启动 `framework`** | ✅ **完整重新加载 Booklet 类** | **约 45–90 秒（期间白屏属正常中断）** |
+| 整机 `reboot` | ✅（不作为常规开发手段） | 约 150 秒 |
 
-**唯一可靠的热更新方式是重启 `cvm`**。`killall cvm` 会让 framework 脚本退出，upstart 重新拉起框架，`framework_ready` 再次触发 `kppmainapp`，首屏自动恢复——不需要整机重启。
-
-判断是否真的重载：在界面上放一个「启动 HH:mm:ss」（实例创建时间）的标签，它每次都会变；要确认 class 是否更新，看新加的界面元素有没有出现。
-
-本机封装了脚本：
+**重要实测修正**：在这台 `5.16.2.1.1` 设备上，单独执行 `killall cvm` 后 `initctl status framework` 可能停留在 `stop/waiting` 而不会自动拉起。标准重载步骤必须是：
 
 ```sh
-sdk/deploy.sh home        # 编译 + 打包 + 部署 + 热重载（约 60 秒）
-sdk/shot.sh               # 抓屏渲染成 PNG
+ssh root@kindle 'killall cvm'
+ssh root@kindle 'initctl status framework | grep -q running || initctl start framework'
+# 轮询等待直至返回 1（约 40–60 秒），再启动目标应用
+ssh root@kindle 'lipc-get-prop com.lab126.kaf frameworkStarted'
+ssh root@kindle 'lipc-set-prop com.lab126.appmgrd start app://com.example.hello'
 ```
 
-重载时间是当前设备的经验估计，不是固定下限。秒级迭代应先用纯Java组件测试和本地布局检查缩小改动，再有计划地实机重载；独立JVM直接画framebuffer会失去框架输入/chrome，不能视为等价开发路径。独立 [reader构建](../sdk/build-reader.sh) 使用临时目录自动清理；现有 `deploy.sh` 与锁屏构建仍会保留本地build目录，不能笼统声称所有脚本都零临时残留。
+**UI 秒级预览通道（免框架重启）**：日常调整排版、字号与组件边距时，无需反复重启 `cvm`，可使用 [inknest-ai/tools/preview.py](../inknest-ai/tools/preview.py) 在本机或真机独立短生命周期 `cvm` 进程（加载 `AGUIToolkit` 与 Pango/Cairo 字体）中离屏渲染 `1072 × 1448` PNG（约 3–5 秒出图），确认排版效果后再执行 Booklet 热重载验证完整交互与生命周期。
 
-#### 6.2.7 界面尺度（实测）
+本机封装脚本：
 
-设备是 300 dpi 屏，Java 的点单位按 1/72 英寸换算，**1 pt ≈ 4.17 px**。按桌面习惯写的字号会大到溢出：
-
-| 用途 | 字号 | 实际渲染字高 |
-|---|---|---|
-| 页面标题 | 18 pt | 约 55 px |
-| 正文/标签 | 12 pt | 约 38 px |
-| 按钮文字 | 12 pt | 约 38 px |
-| 日志/等宽 | 8 pt | 约 25 px |
-
-**按这个比例设计**：标题 18、正文 12、日志 8。先用 18/12/8 出一版截图，再微调。
-
-布局注意：
-
-- 宽度上限 1072 px，左右留 20 px 边距
-- 行与行之间用 1 px 黑线分隔（`MatteBorder`）
-- 按钮用 2 px 黑框 + 白底，符合电子墨水的观感
-- 长文本用 `JScrollPane`，不要让它撑破页面
-
-**容器位置不固定**：实测同一份代码在不同框架状态下拿到两种容器尺寸——
-
-| 框架状态 | 容器尺寸 | 屏幕 Y | 说明 |
-|---|---|---|---|
-| chrome 缺失（KPPMainApp 未运行） | 1072×1448 | 0 | 全屏，状态栏是覆盖层，会盖住顶部约 95 px |
-| chrome 正常 | 1072×1232 | 216 | 容器已在 chrome 之下 |
-
-所以顶部留白必须**按实际位置自适应**，写死任何一个值都会出问题：
-
-```java
-c.addComponentListener(new ComponentAdapter() {
-    public void componentResized(ComponentEvent e) { applyTopInset(c); }
-    public void componentMoved(ComponentEvent e) { applyTopInset(c); }
-});
-
-private void applyTopInset(Container c) {
-    int top = c.getLocationOnScreen().y;
-    int pad = (top <= 0) ? 100 : 0;   // 全屏时补状态栏高度，否则不补
-    root.setBorder(BorderFactory.createEmptyBorder(pad, 0, 0, 0));
-    root.revalidate();
-}
+```sh
+sdk/deploy.sh home                # 编译 + 打包 + 部署 + 热重载（适用于 home/apps/sshconfig）
+inknest-ai/scripts/deploy.sh      # 构建并原子推送墨巢 AI Booklet 与注册项
+sdk/shot.sh                       # 读取 /dev/fb0 解码实机 PNG
 ```
 
-KPP保留和容器/chrome机制仅以 [08](08-chrome与导航控制.md#1-先区分状态栏原生-chrome-和自制标题) 为准。自制booklet是独立的前台应用，不是靠不断覆盖KPP framebuffer假装主页；容器位置须按应用样式和实际布局核验，不能把原生设置页y=216硬套到使用T的自制页面。
+#### 6.2.7 墨水屏界面尺度与组件规范（单一口径）
 
-**不要用 null layout**：`create()` 执行时容器尺寸还是 0×0（实测 `container=0x0`），布局是框架之后做的。用 `BorderLayout`/`GridLayout` 这类标准布局管理器，框架布局时会自动分配尺寸；自己写 `doLayout()` 用 `getHeight()` 会在尺寸为 0 时算出错误的边界。
+**所有新建与重构界面的字号换算、物理像素（`px`）栅格、AGUI 禁用控件黑名单及软键盘上半屏防遮挡规范，统一以 [25-InkUI墨水屏界面规范](25-InkUI墨水屏界面规范.md) 为唯一权威标准**。
+
+核心要点速记：
+- **严禁裸用** `JTextPane`（忽略右对齐/加粗/灰阶）、`JComboBox`（触发 `ButtonThinBorder` 强转崩溃）、`JScrollPane` 滚动条与系统默认圆角 `JButton`。
+- **坐标铁律**：边距、宽高、线宽 100% 使用物理像素 `px`；仅在构造 `Font` 时将目标像素字高折算为 `pt`（300 DPI 下 `1 pt ≈ 4.17 px`）。
+- **容器位置自适应**：`default-chrome-style = T` 正常运行时容器起点 `y ≈ 101`（高约 `1347 px`）；若异常全屏 `y <= 0`，顶层骨架须自动补齐顶部状态栏安全留白。
+- **不要用 null layout**：`create()` 阶段容器初始尺寸为 `0×0`，必须使用标准布局管理器或基于 `componentResized` 的定高自绘容器。
 
 #### 6.2.8 能力清单
 
@@ -265,11 +235,10 @@ KPP保留和容器/chrome机制仅以 [08](08-chrome与导航控制.md#1-先区�
 
 - 内核提供 `MemAvailable` 时，使用 `MemTotal - MemAvailable`；真实的0也是有效值，不回退成MemFree。
 - 本机旧内核没有MemAvailable。估算可用量为 `MemFree + Buffers + max(0, Cached + SReclaimable - Shmem)`，限制到0..MemTotal；显示 `已用 / 总量 MiB (约xx%)`。这是缓存扣除估算，没有内核水位等信息，不等于精确的内存压力或进程RSS总和。
-- 2026-11-28修复前快照：MemTotal=514724、MemFree=14636、Buffers=123292、Cached=145820、SReclaimable=11396、Shmem=13288，单位kB。旧口径显示488MB/97%；新口径估算227/502MiB、约45%。降低的是统计口径，不是本次操作释放了内存；不需要执行drop_caches。
-- 创建、进入主页、点击“主页”和主页活动期间每60秒重新读取。状态区显示“更新 HH:mm:ss”，与底栏“启动时间”不同。stop/destroy停止刷新及延迟chrome定时器，重新进入重置CPU差分采样。
-- 七行用GridLayout等分；左右JLabel均占满同一行内容区、垂直居中，上下各8px。删除顶部FlowLayout数值容器，避免数值贴在分割线下沿。
-- 测试：`sh tests/test_home.sh`，29项内存解析/异常/变化样本/布局断言；构建：`sh sdk/build-home.sh`，复用本地AGUI、临时编译目录自动清理，仅构建不部署。通用deploy的home源码列表同步包含新组件。
-- 已获授权部署，jar MD5 `daeeb7700b5405e195336fbdafff20f3` 本地设备一致，旧jar保留设备备份。实机截图显示217/502MiB（约43%），左右文字上下居中；用户点击主页后确认“时间变化，居中正常”。[修复前](assets/home-monitor-before.png) / [修复后](assets/home-monitor-after.png)（局域网IP已遮盖）。样本数值随设备活动改变，不宣称与修复前时刻内存完全相同。
+- 实测对比示例：`MemTotal=514724`、`MemFree=14636`、`Buffers=123292`、`Cached=145820`、`SReclaimable=11396`、`Shmem=13288`（单位 kB）。未扣除页缓存的口径显示 `488 MB / 97%`；扣除可回收页缓存后估算为 `227 / 502 MiB`（约 `45%`），无需手动执行 `drop_caches`。
+- 创建、进入主页、点击“主页”及主页活动期间每 60 秒重新采样。状态区显示“更新 HH:mm:ss”，与底栏“启动时间”区分；`stop/destroy` 时自动停止定时器，重新进入时重置 CPU 差分采样。
+- 监控区七行采用 `GridLayout` 等分，左右 `JLabel` 均占满行高并垂直居中（上下各 `8 px` 留白）。
+- 测试与构建：`sh tests/test_home.sh`（29 项内存解析与布局断言）；`sh sdk/build-home.sh`（复用本地 AGUI 离线打包）。界面对比示例见 [优化前](assets/home-monitor-before.png) / [优化后](assets/home-monitor-after.png)。
 
 **首屏接管**的默认关联、历史清理和KPP保留规则统一见 [08](08-chrome与导航控制.md#默认主页与启动历史)，不要在多个教程中维护第二套SQL/启动操作。
 

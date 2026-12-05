@@ -4,6 +4,8 @@ backup/
 .cache/
 sdk/word-data/
 **/ai.properties
+**/provider-*.properties
+**/*.chat
 **/progress.properties
 **/enhancements/
 sdk/lib/

@@ -228,15 +228,27 @@ public class SshConfigBooklet extends AbstractBooklet {
 
     private void onToggle() {
         String en = cfgGet("SSH_ENABLED");
-        String next = "1".equals(en) ? "0" : "1";
+        final String next = "1".equals(en) ? "0" : "1";
         cfgSet("SSH_ENABLED", next);
         toggleButton.setText("1".equals(next) ? "关闭 SSH" : "开启 SSH");
-        statusValue.setText("1".equals(next) ? "已开启，等待启动" : "已关闭");
-        // 守护进程 10 秒内会重新读配置并生效
+        statusValue.setText("1".equals(next) ? "已开启，正在拉起服务…" : "正在关闭…");
         new Thread(() -> {
             try {
-                Thread.sleep(12000);
-            } catch (InterruptedException ignored) {
+                if ("1".equals(next)) {
+                    Runtime.getRuntime().exec(new String[]{
+                        "sh", "-c", "initctl start kindle-diy >/dev/null 2>&1 || true"
+                    }).waitFor();
+                }
+                for (int i = 0; i < 6; i++) {
+                    Thread.sleep(2000);
+                    String port = cfgGet("SSH_PORT");
+                    if (port == null || port.isEmpty()) port = "2222";
+                    boolean up = isListening(port);
+                    if (("1".equals(next) && up) || ("0".equals(next) && !up)) {
+                        break;
+                    }
+                }
+            } catch (Exception ignored) {
             }
             SwingUtilities.invokeLater(this::refresh);
         }).start();
@@ -336,10 +348,24 @@ public class SshConfigBooklet extends AbstractBooklet {
     }
 
     private void writeFile(String path, String content) {
+        File target = new File(path);
+        File tmp = new File(path + ".tmp");
         Writer w = null;
         try {
-            w = new OutputStreamWriter(new FileOutputStream(path), "UTF-8");
+            w = new OutputStreamWriter(new FileOutputStream(tmp), "UTF-8");
             w.write(content);
+            w.flush();
+            w.close();
+            w = null;
+            if (!tmp.renameTo(target)) {
+                Writer direct = new OutputStreamWriter(new FileOutputStream(target), "UTF-8");
+                try {
+                    direct.write(content);
+                } finally {
+                    direct.close();
+                }
+                tmp.delete();
+            }
         } catch (IOException ignored) {
         } finally {
             if (w != null) {
