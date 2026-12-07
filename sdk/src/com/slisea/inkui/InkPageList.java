@@ -29,18 +29,32 @@ public final class InkPageList extends JPanel {
         public final String subtitle;
         public final String badge;
         public final boolean highlighted;
+        public final Boolean checked;
         public final Runnable onOpen;
         public final Runnable onMore;
+        public final Runnable onCheck;
 
         public Item(String id, String title, String subtitle, String badge,
                     boolean highlighted, Runnable onOpen, Runnable onMore) {
+            this(id, title, subtitle, badge, highlighted, null, onOpen, onMore, null);
+        }
+
+        public Item(String id, String title, String subtitle, String badge,
+                    boolean highlighted, Boolean checked,
+                    Runnable onOpen, Runnable onMore, Runnable onCheck) {
             this.id = id == null ? "" : id;
             this.title = title == null ? "" : title;
             this.subtitle = subtitle == null ? "" : subtitle;
             this.badge = badge == null ? "" : badge;
             this.highlighted = highlighted;
+            this.checked = checked;
             this.onOpen = onOpen;
             this.onMore = onMore;
+            this.onCheck = onCheck;
+        }
+
+        public Item withCheckbox(boolean isChecked, Runnable onToggle) {
+            return new Item(id, title, subtitle, badge, highlighted, Boolean.valueOf(isChecked), onOpen, onMore, onToggle);
         }
     }
 
@@ -51,6 +65,7 @@ public final class InkPageList extends JPanel {
     private int pageIndex;
     private int pressedRow = -1;
     private boolean pressedMore;
+    private boolean pressedCheck;
     private Runnable onPageChange;
 
     public InkPageList() {
@@ -74,7 +89,8 @@ public final class InkPageList extends JPanel {
                 int localRow = rowAtY(e.getY());
                 if (localRow >= 0) {
                     pressedRow = localRow;
-                    pressedMore = isMoreZone(localRow, e.getX());
+                    pressedCheck = isCheckZone(localRow, e.getX());
+                    pressedMore = !pressedCheck && isMoreZone(localRow, e.getX());
                     repaint();
                 }
             }
@@ -83,16 +99,20 @@ public final class InkPageList extends JPanel {
             public void mouseReleased(MouseEvent e) {
                 int row = pressedRow;
                 boolean more = pressedMore;
+                boolean check = pressedCheck;
                 pressedRow = -1;
                 pressedMore = false;
+                pressedCheck = false;
                 repaint();
                 if (row >= 0 && row == rowAtY(e.getY())) {
                     int global = pageIndex * rowsPerPage() + row;
                     if (global >= 0 && global < items.size()) {
                         Item item = items.get(global);
-                        if (more && item.onMore != null && isMoreZone(row, e.getX())) {
+                        if (check && item.onCheck != null && isCheckZone(row, e.getX())) {
+                            item.onCheck.run();
+                        } else if (more && item.onMore != null && isMoreZone(row, e.getX())) {
                             item.onMore.run();
-                        } else if (item.onOpen != null) {
+                        } else if (!check && !more && item.onOpen != null) {
                             item.onOpen.run();
                         }
                     }
@@ -184,6 +204,18 @@ public final class InkPageList extends JPanel {
         return global < items.size() ? row : -1;
     }
 
+    private boolean isCheckZone(int localRow, int x) {
+        int global = pageIndex * rowsPerPage() + localRow;
+        if (global < 0 || global >= items.size()) {
+            return false;
+        }
+        Item item = items.get(global);
+        if (item.checked == null && item.onCheck == null) {
+            return false;
+        }
+        return x >= 0 && x <= InkMetrics.PAD_X + 64;
+    }
+
     private boolean isMoreZone(int localRow, int x) {
         int global = pageIndex * rowsPerPage() + localRow;
         if (global < 0 || global >= items.size()) {
@@ -230,16 +262,43 @@ public final class InkPageList extends JPanel {
                 int local = idx - start;
                 int y0 = local * rowHeightPx;
                 Item item = items.get(idx);
-                boolean rowInvert = (local == pressedRow && !pressedMore);
+                boolean hasCheck = (item.checked != null || item.onCheck != null);
+                boolean isChecked = Boolean.TRUE.equals(item.checked);
+                boolean rowInvert = (local == pressedRow && !pressedMore && !pressedCheck);
 
                 if (rowInvert) {
                     g.setColor(InkMetrics.INK_BLACK);
                     g.fillRoundRect(10, y0 + 5, w - 20, rowHeightPx - 10, 22, 22);
-                } else if (item.highlighted) {
+                } else if (item.highlighted || isChecked) {
                     g.setColor(InkMetrics.INK_LIGHT);
                     g.fillRoundRect(10, y0 + 5, w - 20, rowHeightPx - 10, 22, 22);
-                    g.setColor(InkMetrics.INK_BLACK);
-                    g.fillRoundRect(14, y0 + 18, 6, rowHeightPx - 36, 6, 6);
+                    if (item.highlighted) {
+                        g.setColor(InkMetrics.INK_BLACK);
+                        g.fillRoundRect(14, y0 + 18, 6, rowHeightPx - 36, 6, 6);
+                    }
+                }
+
+                int textLeftX = InkMetrics.PAD_X;
+                if (hasCheck) {
+                    int boxSize = 36;
+                    int cbx = InkMetrics.PAD_X + 4;
+                    int cby = y0 + (rowHeightPx - boxSize) / 2;
+                    boolean checkPressed = (local == pressedRow && pressedCheck);
+                    boolean fillDark = isChecked ^ checkPressed;
+                    g.setColor(fillDark ? InkMetrics.INK_BLACK : InkMetrics.INK_WHITE);
+                    g.fillRoundRect(cbx, cby, boxSize, boxSize, 10, 10);
+                    g.setColor(rowInvert ? InkMetrics.INK_WHITE : InkMetrics.INK_BLACK);
+                    g.setStroke(new BasicStroke(2.0f));
+                    g.drawRoundRect(cbx, cby, boxSize, boxSize, 10, 10);
+                    if (isChecked) {
+                        g.setColor(fillDark ? InkMetrics.INK_WHITE : InkMetrics.INK_BLACK);
+                        g.setStroke(new BasicStroke(3.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                        int mx = cbx + boxSize / 2;
+                        int my = cby + boxSize / 2 + 1;
+                        g.drawLine(mx - 9, my, mx - 2, my + 7);
+                        g.drawLine(mx - 2, my + 7, mx + 10, my - 7);
+                    }
+                    textLeftX = InkMetrics.PAD_X + 56;
                 }
 
                 int rightReserved = InkMetrics.PAD_X + (item.onMore != null ? 88 : 36);
@@ -248,7 +307,7 @@ public final class InkPageList extends JPanel {
                     badgeW = badgeFm.stringWidth(item.badge) + 24;
                     rightReserved += badgeW + 12;
                 }
-                int textMaxW = Math.max(80, w - InkMetrics.PAD_X - rightReserved);
+                int textMaxW = Math.max(80, w - textLeftX - rightReserved);
 
                 // Primary title & subtitle vertical placement (no CJK top clipping)
                 boolean hasSub = !item.subtitle.isEmpty();
@@ -258,14 +317,14 @@ public final class InkPageList extends JPanel {
                 if (hasSub) {
                     int totalTextH = titleFm.getHeight() + 6 + subFm.getHeight();
                     int topY = y0 + Math.max(8, (rowHeightPx - totalTextH) / 2);
-                    g.drawString(tLine, InkMetrics.PAD_X, topY + titleFm.getAscent());
+                    g.drawString(tLine, textLeftX, topY + titleFm.getAscent());
                     g.setFont(subFont);
                     g.setColor(rowInvert ? InkMetrics.INK_WHITE : InkMetrics.INK_MUTED);
                     String sLine = InkMetrics.ellipsize(item.subtitle, subFm, textMaxW);
-                    g.drawString(sLine, InkMetrics.PAD_X, topY + titleFm.getHeight() + 6 + subFm.getAscent());
+                    g.drawString(sLine, textLeftX, topY + titleFm.getHeight() + 6 + subFm.getAscent());
                 } else {
                     int base = y0 + (rowHeightPx + titleFm.getAscent() - titleFm.getDescent()) / 2;
-                    g.drawString(tLine, InkMetrics.PAD_X, base);
+                    g.drawString(tLine, textLeftX, base);
                 }
 
                 // Optional badge pill

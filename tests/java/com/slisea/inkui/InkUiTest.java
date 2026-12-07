@@ -157,6 +157,23 @@ public final class InkUiTest {
         list.nextPage();
         list.nextPage();
         check(list.pageIndex() == 2, "Clamps at final page");
+
+        // Leading checkbox zone toggles onCheck without triggering onOpen or onMore
+        final AtomicInteger checkedId = new AtomicInteger(-1);
+        List<InkPageList.Item> checkItems = new ArrayList<InkPageList.Item>();
+        checkItems.add(new InkPageList.Item("c0", "待选会话", "摘要", "", false,
+                new Runnable() { @Override public void run() { openedId.set(99); } },
+                new Runnable() { @Override public void run() { moreId.set(99); } })
+                .withCheckbox(false, new Runnable() { @Override public void run() { checkedId.set(0); } }));
+        list.setItems(checkItems);
+        list.setPageIndex(0);
+        list.dispatchEvent(new MouseEvent(list, MouseEvent.MOUSE_PRESSED, System.currentTimeMillis(), 0, 42, 50, 1, false));
+        list.dispatchEvent(new MouseEvent(list, MouseEvent.MOUSE_RELEASED, System.currentTimeMillis(), 0, 42, 50, 1, false));
+        check(checkedId.get() == 0 && openedId.get() == 1 && moreId.get() == 2,
+                "Leading checkbox zone triggers onCheck only");
+        list.dispatchEvent(new MouseEvent(list, MouseEvent.MOUSE_PRESSED, System.currentTimeMillis(), 0, 220, 50, 1, false));
+        list.dispatchEvent(new MouseEvent(list, MouseEvent.MOUSE_RELEASED, System.currentTimeMillis(), 0, 220, 50, 1, false));
+        check(openedId.get() == 99, "Title zone beside checkbox still triggers onOpen");
     }
 
     private static void testScaffoldAndNonDestructiveOverlay() {
